@@ -20,7 +20,9 @@ export default function CoursesPage() {
   const [q, setQ] = useState("");
 
   const courses = useMemo(() => {
-    const list = (data?.courses ?? []).filter((c) => c.published || session?.user?.role === "admin");
+    const list = (data?.courses ?? []).filter(
+      (c) => c.published !== false || session?.user?.role === "admin",
+    );
     if (!q.trim()) return list;
     const needle = q.toLowerCase();
     return list.filter(

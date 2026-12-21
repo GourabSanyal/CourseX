@@ -6,9 +6,10 @@ import { useMarqueeCourses } from "@/hooks/use-courses";
 import { FadeIn } from "@/components/motion/fade-in";
 
 export function CourseMarquee() {
-  const { data: courses = [], isLoading } = useMarqueeCourses();
-  const published = courses.filter((c) => c.published);
-  const loop = [...published, ...published];
+  const { data: courses = [], isLoading, isError } = useMarqueeCourses();
+  // Treat missing `published` as visible (legacy Atlas docs); hide only explicit drafts
+  const featured = courses.filter((c) => c.published !== false);
+  const loop = [...featured, ...featured];
 
   if (isLoading) {
     return (
@@ -20,7 +21,15 @@ export function CourseMarquee() {
     );
   }
 
-  if (published.length === 0) {
+  if (isError) {
+    return (
+      <p className="py-8 text-center text-sm text-muted-foreground">
+        Could not load courses.
+      </p>
+    );
+  }
+
+  if (featured.length === 0) {
     return (
       <p className="py-8 text-center text-sm text-muted-foreground">
         No published courses yet.
@@ -39,13 +48,19 @@ export function CourseMarquee() {
               className="w-72 shrink-0 overflow-hidden rounded-xl border border-border bg-card transition-transform duration-[var(--duration-fast)] hover:-translate-y-0.5"
             >
               <div className="relative aspect-video bg-muted">
-                <Image
-                  src={course.imageLink}
-                  alt={course.title}
-                  fill
-                  className="object-cover"
-                  sizes="288px"
-                />
+                {course.imageLink ? (
+                  <Image
+                    src={course.imageLink}
+                    alt={course.title}
+                    fill
+                    className="object-cover"
+                    sizes="288px"
+                    unoptimized={
+                      !course.imageLink.includes("images.unsplash.com") &&
+                      !course.imageLink.includes("res.cloudinary.com")
+                    }
+                  />
+                ) : null}
               </div>
               <div className="p-4">
                 <p className="truncate text-sm font-medium">{course.title}</p>
