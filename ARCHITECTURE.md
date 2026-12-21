@@ -56,7 +56,7 @@ CourseX is a course marketplace.
 | App | Single Next.js 14 app `apps/web`, **Pages Router**, React 18 |
 | API | Next API routes inside the same app (`src/pages/api/**`) |
 | Data | MongoDB via Mongoose 7 (`packages/db`), models `User`, `Admin`, `Course` |
-| Auth | NextAuth v4, JWT sessions. Google (learners) + two Credentials providers (`admin-signup`, `admin-signin`) |
+| Auth | **Better Auth** (Phase 2 on `dev`): Mongo adapter, email/password + Google; `role: learner \| admin`; NextAuth removed |
 | State | Recoil (`packages/store`) + `localStorage` cart persistence |
 | UI | Mixed: MUI 5 + Emotion, Tailwind v4, partial shadcn (`components.json` in app and `packages/ui`), `framer-motion` **and** `motion` |
 | Payments | Razorpay order creation only (`/api/order/route`) |
@@ -352,8 +352,8 @@ All schemas: `timestamps: true`, `strict: "throw"` on writes from user input, re
 | Variable | Used by | Phase it changes |
 | --- | --- | --- |
 | `DB_CONNECTION_URL` | web (until Phase 3), api | — |
-| `NEXTAUTH_URL`, `NEXTAUTH_SECRET` | web | → `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` (Phase 2) |
-| `NEXT_GOOGLE_CLIENT_ID`, `NEXT_GOOGLE_CLIENT_SECRET` | web | → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` in api (Phase 2) |
+| `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` | web | Renamed from `NEXTAUTH_*` in Phase 2 |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | web (→ api in Phase 3) | `NEXT_GOOGLE_*` still accepted as fallback |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | server | move to api (Phase 3); add `RAZORPAY_WEBHOOK_SECRET` |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | browser | — |
 | `NEXT_PUBLIC_PAYMENTS_MODE` | browser | added in 1.5 (`demo`) |
@@ -491,15 +491,37 @@ Starting values — finalise and contrast-check (WCAG AA) in Slice 1.2, then upd
 - Comments only for constraints the code can't express.
 - Formatting: Prettier (root). Linting: shared ESLint config from `@coursex/config`.
 
-### 12.1 Common commands (Yarn 4)
+### 12.1 Local development & testing
+
+Human-oriented steps (env, seed, E2E): root [`README.md`](./README.md).
 
 ```bash
-yarn install                                   # install all workspaces
-yarn dev                                       # turbo: web (+ api from Phase 3)
-yarn workspace web dev                         # one app
-yarn workspace @coursex/ui dlx shadcn@latest add button   # add a shadcn component
-yarn test | test:frontend | test:backend | test:e2e
-yarn turbo run test --filter=@coursex/feature-cart
+corepack enable && yarn install
+cp .env.example .env.dev          # then fill DB + BETTER_AUTH_* (+ Google / Razorpay as needed)
+yarn db:seed                      # Atlas/local Mongo from .env.dev (idempotent demo data)
+yarn dev                          # apps/web on http://localhost:3000 (loads .env.dev)
+
+yarn lint && yarn typecheck
+yarn test:unit                    # Vitest
+yarn test:frontend | yarn test:backend
+yarn playwright install chromium  # once
+yarn test:e2e                     # memory Mongo + seeded Next via e2e/start-dev-server.mjs
+yarn test                         # turbo package tests, then E2E
+yarn build
+```
+
+- Prefer root `yarn dev` / `yarn db:seed` / `yarn test:e2e` so `dotenv-cli` loads `.env.dev`.
+- Use `localhost`, not `127.0.0.1`, for `BETTER_AUTH_URL` and browser URLs (cookie host).
+- E2E ignores Atlas: it boots mongodb-memory-server; still needs `BETTER_AUTH_SECRET` in `.env.dev`.
+- Demo admin after seed: `admin@coursex.dev` / `AdminDemo123!` (see `@coursex/test-utils` fixtures).
+
+### 12.2 Common commands (Yarn 4)
+
+```bash
+yarn install
+yarn workspace web dev
+yarn workspace @coursex/ui dlx shadcn@latest add button
+yarn turbo run test --filter=web
 yarn lint && yarn typecheck && yarn build
 ```
 

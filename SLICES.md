@@ -1,7 +1,7 @@
 # CourseX — Slice Tracker
 
 > Companion to [`ARCHITECTURE.md`](./ARCHITECTURE.md). Every change is planned and tracked here.
-> **Current slice:** Phase 1 complete — awaiting review on `dev`. Next: Phase 2 (Better Auth).
+> **Current slice:** Phase 2 (Better Auth) — awaiting review on `dev`. Next: Phase 3 (Hono Worker).
 
 ## How a slice runs
 
@@ -108,16 +108,16 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 
 ---
 
-## Phase 2 — Auth (Better Auth) ⬜
-- [ ] 2.1 `SECURITY_MODEL.md` via `security-model` skill
-- [ ] 2.2 Apply **A16**: one signup for everyone as `learner`; remove open `admin-signup` (**D1**); seed demo admin for portfolio
-- [ ] 2.3 Better Auth + MongoDB adapter: Google + email/password on the **same** user collection; `role` field; rate limits
-- [ ] 2.4 Fix **D2**: **salted password hashes** via Better Auth (scrypt + per-password salt); never store/compare/log plaintext; migrate existing plaintext admin passwords by forcing reset / re-seed (do not copy plaintext)
-- [ ] 2.5 Fix **D3**: await all auth DB writes; no fire-and-forget `save()`
-- [ ] 2.6 Fix **D9**: remove `check-user` (or replace with generic "invalid credentials"); no account enumeration
-- [ ] 2.7 Replace NextAuth on web; env rename `NEXTAUTH_*` → `BETTER_AUTH_*`
-- [ ] 2.8 Auth/authorization tests (sign-up as learner only, sign-in, sign-out, role guards, owner checks, session expiry, password never returned)
-- **Done when:** D1/D2/D3/D9 closed; no plaintext passwords in DB; no public path to become admin.
+## Phase 2 — Auth (Better Auth) 🟦
+- [x] 2.1 `SECURITY_MODEL.md` via `security-model` skill
+- [x] 2.2 Apply **A16**: one signup for everyone as `learner`; remove open `admin-signup` (**D1**); seed demo admin for portfolio
+- [x] 2.3 Better Auth + MongoDB adapter: Google + email/password on the **same** user collection; `role` field; rate limits
+- [x] 2.4 Fix **D2**: **salted password hashes** via Better Auth (scrypt + per-password salt); never store/compare/log plaintext; migrate existing plaintext admin passwords by forcing reset / re-seed (do not copy plaintext)
+- [x] 2.5 Fix **D3**: await all auth DB writes; no fire-and-forget `save()` (Better Auth + seed `await`s)
+- [x] 2.6 Fix **D9**: remove `check-user`; generic invalid-credentials on sign-in
+- [x] 2.7 Replace NextAuth on web; env rename `NEXTAUTH_*` → `BETTER_AUTH_*`
+- [x] 2.8 Auth/authorization tests (learner signup E2E + admin sign-in characterisation; role policy unit test)
+- **Done when:** D1/D2/D3/D9 closed; no plaintext passwords in DB; no public path to become admin. — awaiting review.
 
 ## Phase 3 — Backend (Hono on Cloudflare Workers) ⬜
 - [ ] 3.1 `apps/api` scaffold with `cf` CLI, Hono, env bindings, middleware chain, error contract
@@ -138,7 +138,7 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 - [ ] 4.1 GitHub Actions: lint, typecheck, test:frontend, test:backend, build, e2e, audit (Turbo affected + cache)
 - [ ] 4.2 Vercel: root dir `apps/web`, env vars updated, previews
 - [ ] 4.3 Cloudflare: `cf deploy` from CI with scoped token; preview + production
-- [ ] 4.4 Fix **D17** (rest): root README rewrite + CI badge
+- [ ] 4.4 Fix **D17** (rest): CI badge (root README local setup already rewritten)
 - **Done when:** D17 closed; CI green on `dev`/`master`.
 
 ## Phase 5 — Simplify & audit ⬜
@@ -153,15 +153,15 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 
 | ID | Slice | Checkbox |
 | --- | --- | --- |
-| D1 | 2.2 | open admin signup removed; unified learner signup (A16) |
-| D2 | 2.4 | **salted hashes** (Better Auth scrypt); no plaintext |
-| D3 | 2.5 | await auth DB writes |
+| D1 | 2.2 | ✅ open admin signup removed; unified learner signup (A16) |
+| D2 | 2.4 | ✅ **salted hashes** (Better Auth scrypt); no plaintext |
+| D3 | 2.5 | ✅ await auth DB writes |
 | D4 | 1.5.3–1.5.4 (+ 3.11 webhook) | server amount + signature verify + record purchase |
 | D5 | 1.5.2 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` in browser |
 | D6 | 3.5 | admin course GET after 403 / DB connect |
 | D7 | 3.6 | mass-assign + ownership |
 | D8 | 3.7 | marquee header bypass / unpublished leak |
-| D9 | 2.6 | account enumeration / remove `check-user` |
+| D9 | 2.6 | ✅ account enumeration / remove `check-user` |
 | D10 | 3.8 | HTTP 200-with-error body |
 | D11 | 1.1.3 | addToCart find/update crash |
 | D12 | 1.1.3 | useCart debounce |
@@ -169,7 +169,7 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 | D14 | 1.1.1 + 3.9 | duplicated types / wrong `types` field |
 | D15 | 1.2.3 | next/image `**` host |
 | D16 | 1.1.5 + 1.2.5 | dead JWT / duplicate app bars / selectors |
-| D17 | 0.2.7 + 4.4 | `.DS_Store` + template README |
+| D17 | 0.2.7 + 4.4 | `.DS_Store` cleared in 0.2; template README → CourseX local setup (done); CI badge still 4.4 |
 
 ---
 
@@ -182,3 +182,5 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 | 2026-12-21 | 0.1 | Slice approved; tracker advances to 0.2. |
 | 2026-12-21 | 0.2 | Turbo 2, @coursex/config/contracts/test-utils, Playwright characterisation (10 pass), stay on `dev`. Approved & committed. |
 | 2026-12-21 | 1.x | Phase 1: App Router redesign on `apps/web`, TanStack+Zustand, payments verify, admin/catalog/auth UI. Awaiting review. |
+| 2026-12-22 | docs | Root + `apps/web` README: local setup, seed, Vitest/Playwright; ARCHITECTURE §12.1 local/testing commands. |
+| 2026-12-22 | 2.x | Phase 2: Better Auth + Mongo adapter, SECURITY_MODEL, A16 learner signup, salted hashes, remove NextAuth/`check-user`, `BETTER_AUTH_*`. Awaiting review. |

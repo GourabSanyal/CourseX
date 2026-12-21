@@ -1,83 +1,115 @@
-# Turborepo starter
+# CourseX
 
-This is an official starter Turborepo.
+Course marketplace monorepo (Yarn 4 + Turborepo). The web app lives in [`apps/web`](./apps/web) (Next.js App Router). Architecture and slice progress: [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`SLICES.md`](./SLICES.md).
 
-## Using this example
+**Requirements:** Node `>= 22`, Yarn `4.5.3` (via Corepack). Do not use npm, pnpm, bun, or npx.
 
-Run the following command:
+## Local setup
 
-```sh
-npx create-turbo@latest
+```bash
+corepack enable
+git checkout dev
+yarn install
+cp .env.example .env.dev
 ```
 
-## What's inside?
+Edit `.env.dev` (git-ignored). Minimum for a working local app:
 
-This Turborepo includes the following packages/apps:
+| Variable | Notes |
+| --- | --- |
+| `DB_CONNECTION_URL` | Atlas **dev** DB (or local Mongo). Never point at production. |
+| `BETTER_AUTH_URL` | Keep `http://localhost:3000` (not `127.0.0.1` — cookies/CSRF). |
+| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
+| `NEXT_GOOGLE_CLIENT_ID` / `NEXT_GOOGLE_CLIENT_SECRET` | Optional for learner Google sign-in. OAuth redirect: `http://localhost:3000/api/auth/callback/google` |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Test-mode keys; public key must match `RAZORPAY_KEY_ID` |
 
-### Apps and Packages
+Full variable list: [`.env.example`](./.env.example) and `ARCHITECTURE.md` §5.8.
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `ui`: a stub React component library shared by both `web` and `docs` applications
-- `eslint-config-custom`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `tsconfig`: `tsconfig.json`s used throughout the monorepo
+### Seed the database
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+Idempotent demo admin, learner, and courses:
 
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-```
-cd my-turborepo
-pnpm build
+```bash
+yarn db:seed
 ```
 
-### Develop
+Demo admin (credentials sign-in at `/sign-in`):
 
-To develop all apps and packages, run the following command:
+- Email: `admin@coursex.dev`
+- Password: `AdminDemo123!`
 
-```
-cd my-turborepo
-pnpm dev
-```
+Learners use Google OAuth (or E2E session helpers). Do not use the production DB for seed.
 
-### Remote Caching
+## Start the app
 
-Turborepo can use a technique known as [Remote Caching](https://turbo.build/repo/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+From the **repo root** (loads `.env.dev` automatically):
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup), then enter the following commands:
-
-```
-cd my-turborepo
-npx turbo login
+```bash
+yarn dev
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+Open [http://localhost:3000](http://localhost:3000).
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+Equivalent: `yarn workspace web dev` (still prefer root `yarn dev` so env is loaded).
 
+```bash
+yarn build          # production build (all workspaces via Turbo)
+yarn workspace web start   # after build; still needs env for runtime
 ```
-npx turbo link
+
+## Test locally
+
+| Command | What it runs |
+| --- | --- |
+| `yarn test:unit` | Vitest (root projects) |
+| `yarn test:frontend` | Vitest `--project frontend` |
+| `yarn test:backend` | Vitest `--project backend` |
+| `yarn test:e2e` | Playwright characterisation suite |
+| `yarn test` | Turbo package `test` scripts, then E2E |
+| `yarn lint` | ESLint via Turbo |
+| `yarn typecheck` | Typecheck via Turbo |
+
+### Playwright (E2E)
+
+First time (or after upgrading Playwright):
+
+```bash
+yarn playwright install chromium
 ```
 
-## Useful Links
+Then:
 
-Learn more about the power of Turborepo:
+```bash
+yarn test:e2e
+```
 
-- [Tasks](https://turbo.build/repo/docs/core-concepts/monorepos/running-tasks)
-- [Caching](https://turbo.build/repo/docs/core-concepts/caching)
-- [Remote Caching](https://turbo.build/repo/docs/core-concepts/remote-caching)
-- [Filtering](https://turbo.build/repo/docs/core-concepts/monorepos/filtering)
-- [Configuration Options](https://turbo.build/repo/docs/reference/configuration)
-- [CLI Usage](https://turbo.build/repo/docs/reference/command-line-reference)
+E2E does **not** use your Atlas DB. `e2e/start-dev-server.mjs` boots an in-memory MongoDB, seeds demo data, and starts Next on `localhost:3000`. It still reads `BETTER_AUTH_SECRET` (and related values) from `.env.dev`.
 
-## start the app - run "yarn dev" at apps/client
+```bash
+yarn test:e2e -- e2e/admin-auth.spec.ts   # one file
+yarn playwright show-report               # last HTML report
+```
+
+## Common commands
+
+```bash
+yarn install
+yarn dev
+yarn db:seed
+yarn lint && yarn typecheck
+yarn test:unit
+yarn test:e2e
+yarn turbo run test --filter=web
+```
+
+## Workspace map (today)
+
+| Path | Role |
+| --- | --- |
+| `apps/web` | Next.js 15 app (UI + API routes until Phase 3) |
+| `packages/db` | Mongoose models + `yarn db:seed` |
+| `packages/contracts` | Zod env/API types, query keys, API client, UI store |
+| `packages/test-utils` | Fixtures, Mongo helpers, RTL render |
+| `e2e/` | Playwright characterisation tests |
+
+Work only on the `dev` branch. See `ARCHITECTURE.md` §12 for coding standards.
