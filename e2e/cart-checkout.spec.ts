@@ -18,10 +18,9 @@ test.describe("Cart & checkout", () => {
     });
 
     await setSessionCookie(page, {
-      id: "seed-learner-id",
-      name: demoLearner.username,
       email: demoLearner.email,
-      role: "user",
+      password: demoLearner.password,
+      role: "learner",
     });
   });
 

@@ -1,44 +1,27 @@
 import { type Page, expect } from "@playwright/test";
-import { encode } from "next-auth/jwt";
 import { demoAdmin, demoLearner } from "@coursex/test-utils/fixtures";
 
-const secret = process.env.NEXTAUTH_SECRET;
+/** Sign in via Better Auth email endpoint; cookies attach to the page context. */
+export async function loginViaApi(
+  page: Page,
+  email: string,
+  password: string,
+): Promise<void> {
+  const response = await page.request.post("/api/auth/sign-in/email", {
+    data: { email, password },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+}
 
 export async function setSessionCookie(
   page: Page,
   user: {
-    id: string;
-    name: string;
     email: string;
-    role: "admin" | "user";
+    password: string;
+    role: "admin" | "learner" | "user";
   },
 ): Promise<void> {
-  if (!secret) {
-    throw new Error("NEXTAUTH_SECRET must be set (via .env.dev)");
-  }
-
-  const token = await encode({
-    token: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      sub: user.id,
-    },
-    secret,
-  });
-
-  await page.context().addCookies([
-    {
-      name: "next-auth.session-token",
-      value: token,
-      domain: "localhost",
-      path: "/",
-      httpOnly: true,
-      sameSite: "Lax",
-      secure: false,
-    },
-  ]);
+  await loginViaApi(page, user.email, user.password);
 }
 
 export async function loginAsAdminViaUi(page: Page): Promise<void> {

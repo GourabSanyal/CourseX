@@ -4,6 +4,8 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
+import { hashPassword } from "better-auth/crypto";
+import { ObjectId, MongoClient } from "mongodb";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = resolve(root, "e2e/.auth");
@@ -18,7 +20,8 @@ const demoAdmin = {
 const demoLearner = {
   username: "Demo Learner",
   email: "learner@coursex.dev",
-  role: "user",
+  password: "LearnerDemo123!",
+  role: "learner",
 };
 
 const demoCourses = [
@@ -64,6 +67,46 @@ const demoCourses = [
   },
 ];
 
+async function seedBetterAuth(uri, users) {
+  const client = new MongoClient(uri);
+  await client.connect();
+  const db = client.db();
+  const userCol = db.collection("user");
+  const accountCol = db.collection("account");
+  const now = new Date();
+
+  for (const u of users) {
+    const existing = await userCol.findOne({ email: u.email });
+    if (existing) {
+      await accountCol.deleteMany({ userId: existing._id });
+      await userCol.deleteOne({ _id: existing._id });
+    }
+
+    const userId = new ObjectId();
+    const hashed = await hashPassword(u.password);
+    await userCol.insertOne({
+      _id: userId,
+      name: u.name,
+      email: u.email,
+      emailVerified: true,
+      image: null,
+      createdAt: now,
+      updatedAt: now,
+      role: u.role,
+    });
+    await accountCol.insertOne({
+      accountId: userId.toString(),
+      providerId: "credential",
+      userId,
+      password: hashed,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  await client.close();
+}
+
 async function seed(uri) {
   await mongoose.connect(uri);
 
@@ -98,8 +141,19 @@ async function seed(uri) {
   await Admin.deleteMany({});
   await Course.deleteMany({});
 
-  const admin = await Admin.create(demoAdmin);
-  await User.create({ ...demoLearner, purchasedCourses: [], cart: [] });
+  const admin = await Admin.create({
+    username: demoAdmin.username,
+    email: demoAdmin.email,
+    role: "admin",
+    createdCourses: [],
+  });
+  await User.create({
+    username: demoLearner.username,
+    email: demoLearner.email,
+    role: "user",
+    purchasedCourses: [],
+    cart: [],
+  });
 
   for (const course of demoCourses) {
     const created = await Course.create(course);
@@ -109,6 +163,21 @@ async function seed(uri) {
   }
 
   await mongoose.disconnect();
+
+  await seedBetterAuth(uri, [
+    {
+      email: demoAdmin.email,
+      password: demoAdmin.password,
+      name: demoAdmin.username,
+      role: "admin",
+    },
+    {
+      email: demoLearner.email,
+      password: demoLearner.password,
+      name: demoLearner.username,
+      role: "learner",
+    },
+  ]);
 }
 
 const memory = await MongoMemoryServer.create();
@@ -122,7 +191,11 @@ console.log("[e2e] memory Mongo seeded at", dbUrl);
 const env = {
   ...process.env,
   DB_CONNECTION_URL: dbUrl,
-  NEXTAUTH_URL: "http://localhost:3000",
+  BETTER_AUTH_URL: "http://localhost:3000",
+  BETTER_AUTH_SECRET:
+    process.env.BETTER_AUTH_SECRET ||
+    process.env.NEXTAUTH_SECRET ||
+    "e2e-better-auth-secret-min-16",
 };
 
 const child = spawn(

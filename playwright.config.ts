@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Must match NEXTAUTH_URL host (localhost, not 127.0.0.1) for cookies/CSRF
+// Must match BETTER_AUTH_URL host (localhost, not 127.0.0.1) for cookies/CSRF
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
 
 export default defineConfig({
