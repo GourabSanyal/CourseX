@@ -1,0 +1,9 @@
+{
+  "extends": "@coursex/config/tsconfig/react-library.json",
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "types": ["vitest/globals", "@testing-library/jest-dom"]
+  },
+  "include": ["src"]
+}

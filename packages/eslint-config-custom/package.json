@@ -3,8 +3,8 @@
   "license": "MIT",
   "version": "0.0.0",
   "private": true,
-  "devDependencies": {
-    "@vercel/style-guide": "^5.0.0",
-    "eslint-config-turbo": "^1.10.12"
+  "description": "Compat shim — prefer @coursex/config/eslint/*",
+  "dependencies": {
+    "@coursex/config": "workspace:*"
   }
 }

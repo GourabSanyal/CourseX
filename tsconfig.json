@@ -1,3 +1,12 @@
 {
-  "extends": "tsconfig/base.json"
+  "extends": "@coursex/config/tsconfig/base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["apps/client/src/*"],
+      "packages/*": ["packages/*"]
+    }
+  },
+  "include": ["apps", "packages"],
+  "exclude": ["node_modules"]
 }

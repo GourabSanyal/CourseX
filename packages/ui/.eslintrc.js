@@ -1,3 +1,3 @@
 module.exports = {
-  extends: ["./packages/eslint-config-custom/react-internal"],
+  extends: ["@coursex/config/eslint/react-internal"],
 };

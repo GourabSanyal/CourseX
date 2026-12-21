@@ -1,0 +1,10 @@
+{
+  "extends": "@coursex/config/tsconfig/base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "target": "ES2022"
+  },
+  "include": ["src"]
+}

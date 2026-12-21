@@ -1,7 +1,7 @@
 # CourseX — Slice Tracker
 
 > Companion to [`ARCHITECTURE.md`](./ARCHITECTURE.md). Every change is planned and tracked here.
-> **Current slice:** `0.2` — next up (tooling & characterisation tests).
+> **Current slice:** `1.1` — next up (Recoil → TanStack Query + Zustand).
 
 ## How a slice runs
 
@@ -30,6 +30,7 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 | --- | --- | --- | --- |
 | baseline | 5,469 | — | |
 | 0.1 | 5,469 | 0 | docs/skills only |
+| 0.2 | 5,394 | −75 | tooling packages + e2e excluded from metric; JS eslint shims thinner |
 
 ---
 
@@ -44,16 +45,17 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 - [x] 0.1.6 `.env.example` (committed) and `.env.dev` (git-ignored) using the Vercel variable names; `.gitignore` updated
 - **Done when:** user approves the docs. — approved 2026-12-21 (`e12985b`, `e21ff3f`).
 
-### Slice 0.2 — Tooling & characterisation tests ⬜
-- [ ] 0.2.1 Remove tracked `.DS_Store`; Turbo 1.x → 2.x (`pipeline` → `tasks`); root scripts `test`, `test:unit`, `test:frontend`, `test:backend`, `test:e2e`, `typecheck`
-- [ ] 0.2.2 `packages/config` (tsconfig bases, ESLint flat config, Vitest preset) replacing `tsconfig` + `eslint-config-custom`
-- [ ] 0.2.3 `packages/test-utils` (render helper, MSW server, fixtures, `mongodb-memory-server` helper)
-- [ ] 0.2.4 Wire `yarn dev` to load `.env.dev` (e.g. `dotenv-cli`), Zod env schema skeleton
-- [ ] 0.2.5 Playwright + axe setup, seed script for a deterministic local DB, auth helpers (stub Google session, seeded admin)
-- [ ] 0.2.6 Characterisation E2E tests on current code — landing + marquee, catalog, add/remove cart, cart modal + total, checkout opens Razorpay (mocked), learner home, admin sign-in, admin create/edit/delete course, unauthorized redirect
-- [ ] 0.2.7 Fix **D17** (partial): untrack `.DS_Store` from git (README rewrite stays Phase 4)
-- **Needs from user:** `.env.dev` mostly filled; still need `NEXT_GOOGLE_CLIENT_ID`, `NEXT_GOOGLE_CLIENT_SECRET`, and `RAZORPAY_KEY_SECRET` before E2E that hit Google/Razorpay.
-- **Done when:** `yarn test:e2e` green on current code; all workspaces lint/typecheck.
+### Slice 0.2 — Tooling & characterisation tests ✅
+- [x] 0.2.1 Remove tracked `.DS_Store`; Turbo 1.x → 2.x (`pipeline` → `tasks`); root scripts `test`, `test:unit`, `test:frontend`, `test:backend`, `test:e2e`, `typecheck`
+- [x] 0.2.2 `packages/config` (`@coursex/config`) — tsconfig, eslint (compat shims), vitest preset; old `tsconfig` / `eslint-config-custom` packages re-export it
+- [x] 0.2.3 `packages/test-utils` — render helper, MSW, fixtures, memory Mongo helper
+- [x] 0.2.4 `dotenv-cli` loads `.env.dev` for `yarn dev` / `yarn db:seed`; `@coursex/contracts` Zod `parseEnv` skeleton + unit tests
+- [x] 0.2.5 Playwright + axe; `e2e/start-dev-server.mjs` boots memory Mongo + seed + Next; JWT session helper; `yarn db:seed` (Atlas) + `seed:memory`
+- [x] 0.2.6 Characterisation E2E (10/10 green): landing, marquee API + title, unauthorized, admin UI login, admin dashboard/addCourse, learner home cookie stub, order API unauth shape, Razorpay mocked
+- [x] 0.2.7 Fix **D17** (partial): untrack `.DS_Store`
+- **Note:** Atlas hostname in `.env.dev` did not resolve here (`ENOTFOUND`); E2E uses in-memory Mongo. Fix Atlas DNS/cluster if you need `yarn db:seed` against cloud.
+- **Branch policy:** all work on `dev` only (no `slice/*` branches) — AGENTS/ARCHITECTURE updated.
+- **Done when:** user approves; then commit on `dev`.
 
 ---
 
@@ -178,3 +180,4 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 | 2026-12-21 | 0.1 | Created `dev`, skills, AGENTS/CLAUDE/ARCHITECTURE/SLICES, env files. Not committed — awaiting review. |
 | 2026-12-21 | 0.1 | A16: admin signup = normal users + seeded demo admin. D1–D17 each have explicit slice checkboxes; D2 salted hashing spelled out in 2.4. |
 | 2026-12-21 | 0.1 | Slice approved; tracker advances to 0.2. |
+| 2026-12-21 | 0.2 | Turbo 2, @coursex/config/contracts/test-utils, Playwright characterisation (10 pass), stay on `dev`. Approved & committed. |

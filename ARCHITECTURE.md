@@ -6,7 +6,7 @@
 | Item | Value |
 | --- | --- |
 | Repo | `git@github.com:GourabSanyal/CourseX.git` |
-| Working branch | `dev` (branched from `master` @ `9474139`). One branch per slice: `slice/<id>-<name>` off `dev`. |
+| Working branch | `dev` only (branched from `master` @ `9474139`). Do **not** create per-slice feature branches — all slice work lands on `dev`. |
 | Package manager | **Yarn 4 (Berry) only** — `packageManager: yarn@4.5.3`, `nodeLinker: node-modules`. Never use npm/pnpm/bun/npx. Use `yarn dlx` for one-off binaries. |
 | Node | `>= 22` |
 | Monorepo tool | Turborepo (upgrade 1.x → 2.x in Slice 0.2) |
@@ -114,7 +114,8 @@ packages/eslint-config-custom
 | # | Decision | Status |
 | --- | --- | --- |
 | A1 | **Modular monolith, service-ready.** Feature packages with strict public APIs; one web app; one API service. No real micro-frontends/microservices (cost > benefit at this size, conflicts with halving the code). Extraction path documented in §4.3. | Accepted |
-| A2 | Yarn 4 stays. Turbo upgraded to 2.x. | Accepted |
+| A2 | Yarn 4 stays. Turbo upgraded to 2.x (`tasks` in `turbo.json`). | Accepted |
+| A17 | Characterisation E2E boots **mongodb-memory-server** alongside Next (Atlas optional for local seed). | Accepted |
 | A3 | Migrate to **App Router, latest stable Next.js + React 19**, page by page, during the UI phase (pages rewritten once, with new design). Record exact versions here in Slice 1.2. | Accepted |
 | A4 | **Better Auth** replaces NextAuth (Phase 2). Single user collection with `role`. Runs in the API Worker. | Accepted |
 | A5 | **MongoDB + Mongoose stays** (Atlas M0 free tier). Upgrade to Mongoose 9 (required for Cloudflare Workers). No move to Postgres/D1. | Accepted |
