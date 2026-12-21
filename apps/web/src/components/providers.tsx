@@ -19,9 +19,14 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <SessionProvider>
       <QueryClientProvider client={client}>
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem={false}
+          disableTransitionOnChange
+        >
           {children}
-          <Toaster theme="system" position="top-right" richColors />
+          <Toaster theme="dark" position="top-right" richColors />
         </ThemeProvider>
       </QueryClientProvider>
     </SessionProvider>

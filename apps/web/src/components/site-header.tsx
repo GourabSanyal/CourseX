@@ -11,7 +11,7 @@ import { CartSheet } from "@/components/cart-sheet";
 
 export function SiteHeader() {
   const { data: session } = useSession();
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const setCartOpen = useUiStore((s) => s.setCartOpen);
   const setSignInOpen = useUiStore((s) => s.setSignInOpen);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -55,9 +55,13 @@ export function SiteHeader() {
               variant="ghost"
               size="icon"
               aria-label="Toggle theme"
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+              onClick={() =>
+                setTheme(resolvedTheme === "light" ? "dark" : "light")
+              }
             >
-              {theme === "light" ? <Moon /> : <Sun />}
+              {/* CSS-only icons avoid next-themes hydration mismatch */}
+              <Sun className="hidden dark:block" />
+              <Moon className="dark:hidden" />
             </Button>
 
             {role === "user" && (
