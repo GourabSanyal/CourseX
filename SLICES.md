@@ -51,7 +51,8 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 - [ ] 0.2.4 Wire `yarn dev` to load `.env.dev` (e.g. `dotenv-cli`), Zod env schema skeleton
 - [ ] 0.2.5 Playwright + axe setup, seed script for a deterministic local DB, auth helpers (stub Google session, seeded admin)
 - [ ] 0.2.6 Characterisation E2E tests on current code — landing + marquee, catalog, add/remove cart, cart modal + total, checkout opens Razorpay (mocked), learner home, admin sign-in, admin create/edit/delete course, unauthorized redirect
-- **Needs from user:** filled `.env.dev` (dev MongoDB URL, Razorpay test keys, Google OAuth dev credentials).
+- [ ] 0.2.7 Fix **D17** (partial): untrack `.DS_Store` from git (README rewrite stays Phase 4)
+- **Needs from user:** `.env.dev` mostly filled; still need `NEXT_GOOGLE_CLIENT_ID`, `NEXT_GOOGLE_CLIENT_SECRET`, and `RAZORPAY_KEY_SECRET` before E2E that hit Google/Razorpay.
 - **Done when:** `yarn test:e2e` green on current code; all workspaces lint/typecheck.
 
 ---
@@ -59,18 +60,20 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 ## Phase 1 — UI/UX redesign + App Router (backend logic untouched except 1.5 verify)
 
 ### Slice 1.1 — State: Recoil → TanStack Query + Zustand (React 18) ⬜
-- [ ] 1.1.1 Typed API client + query keys in `packages/contracts` (from `shared-types`)
-- [ ] 1.1.2 Courses/cart/purchases via TanStack Query (optimistic cart toggle; fixes D11 client side, D12)
-- [ ] 1.1.3 UI state (cart sheet, login modal) in Zustand
-- [ ] 1.1.4 Delete `packages/store`, `recoil`, `recoil-persist`, `localStorage` cart, dead JWT code (D16)
-- **Done when:** characterisation tests green; no `recoil` import remains.
+- [ ] 1.1.1 Typed API client + query keys in `packages/contracts` (from `shared-types`; starts **D14** cleanup)
+- [ ] 1.1.2 Courses/cart/purchases via TanStack Query (optimistic cart toggle)
+- [ ] 1.1.3 Fix **D11** (client/API call path for cart toggle) and **D12** (`useCart` debounce stores timeout in ref)
+- [ ] 1.1.4 UI state (cart sheet, login modal) in Zustand
+- [ ] 1.1.5 Delete `packages/store`, `recoil`, `recoil-persist`, `localStorage` cart; remove dead JWT / `verifyTokenAndGetUser` / Bearer-from-localStorage (**D16** as this area is touched)
+- **Done when:** characterisation tests green; no `recoil` import remains; D11/D12/D16 (store-related) closed.
 
 ### Slice 1.2 — Platform & design system ⬜
 - [ ] 1.2.1 Upgrade to latest stable Next.js + React 19; rename `apps/client` → `apps/web`; record versions in ARCHITECTURE §3
-- [ ] 1.2.2 App Router shell: root layout, fonts (Geist), `next-themes` (dark default), providers, `not-found.tsx`, redirects map, `remotePatterns` allow-list (D15)
-- [ ] 1.2.3 `packages/ui` rebuilt on shadcn: tokens (§9.2), base components, layout primitives (Container, Section), motion primitives (FadeIn, Stagger, ViewTransition wrapper)
-- [ ] 1.2.4 Navbar (role-aware, mobile sheet) + footer; remove MUI, Emotion, `framer-motion`
-- **Done when:** shell renders all old pages through redirects; contrast-checked tokens recorded; no `@mui` import remains.
+- [ ] 1.2.2 App Router shell: root layout, fonts (Geist), `next-themes` (dark default), providers, `not-found.tsx`, redirects map
+- [ ] 1.2.3 Fix **D15**: `next/image` `remotePatterns` allow-list (no `hostname: "**"`)
+- [ ] 1.2.4 `packages/ui` rebuilt on shadcn: tokens (§9.2), base components, layout primitives (Container, Section), motion primitives (FadeIn, Stagger, ViewTransition wrapper)
+- [ ] 1.2.5 Navbar (role-aware, mobile sheet) + footer; remove MUI, Emotion, `framer-motion`; dedupe duplicate `AdminAppBar` (**D16** UI leftovers)
+- **Done when:** shell renders all old pages through redirects; contrast-checked tokens recorded; no `@mui` import remains; D15 closed.
 
 ### Slice 1.3 — Public pages ⬜
 - [ ] 1.3.1 Landing: hero, course marquee, value props, CTA (subtle entrance motion)
@@ -86,11 +89,13 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 
 ### Slice 1.5 — Cart, checkout, demo purchase, library ⬜
 - [ ] 1.5.1 Cart sheet (optimistic add/remove, totals in Geist Mono)
-- [ ] 1.5.2 Checkout with `NEXT_PUBLIC_RAZORPAY_KEY_ID` (D5), server-computed amount
-- [ ] 1.5.3 Minimal verify route: signature check → record purchase → clear cart (D4); demo-mode banner
-- [ ] 1.5.4 `/checkout/success/[orderId]` "Payment complete" page
-- [ ] 1.5.5 `/my-courses` learner library
-- [ ] 1.5.6 Tests: feature-cart, feature-checkout (Razorpay mocked), E2E purchase → appears in library
+- [ ] 1.5.2 Fix **D5**: browser uses `NEXT_PUBLIC_RAZORPAY_KEY_ID` only; remove hard-coded prefill junk
+- [ ] 1.5.3 Checkout: **server-computed amount** from cart/DB prices (never trust client amount — part of **D4**)
+- [ ] 1.5.4 Minimal verify route: HMAC signature check → record purchase/enrollment → clear cart (**D4** rest); demo-mode banner
+- [ ] 1.5.5 `/checkout/success/[orderId]` "Payment complete" page → course appears in purchased list
+- [ ] 1.5.6 `/my-courses` learner library
+- [ ] 1.5.7 Tests: feature-cart, feature-checkout (Razorpay mocked), E2E purchase → appears in library
+- **Done when:** demo checkout completes end-to-end with purchase recorded; D4/D5 closed (full webhook hardening may still refine in Phase 3).
 
 ### Slice 1.6 — Admin & cleanup ⬜
 - [ ] 1.6.1 `/admin` dashboard (own courses, publish state, actions)
@@ -103,25 +108,36 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 
 ## Phase 2 — Auth (Better Auth) ⬜
 - [ ] 2.1 `SECURITY_MODEL.md` via `security-model` skill
-- [ ] 2.2 Resolve open questions O1/O2 (admin sign-up policy, demo admin)
-- [ ] 2.3 Better Auth with MongoDB adapter: Google (learners), email + password (admins), `role` field, rate limits
-- [ ] 2.4 Replace NextAuth on web; env rename `NEXTAUTH_*` → `BETTER_AUTH_*`
-- [ ] 2.5 Fix D1, D2, D3, D9; remove `check-user`
-- [ ] 2.6 Auth/authorization tests (sign-in, sign-out, role guards, owner checks, session expiry)
+- [ ] 2.2 Apply **A16**: one signup for everyone as `learner`; remove open `admin-signup` (**D1**); seed demo admin for portfolio
+- [ ] 2.3 Better Auth + MongoDB adapter: Google + email/password on the **same** user collection; `role` field; rate limits
+- [ ] 2.4 Fix **D2**: **salted password hashes** via Better Auth (scrypt + per-password salt); never store/compare/log plaintext; migrate existing plaintext admin passwords by forcing reset / re-seed (do not copy plaintext)
+- [ ] 2.5 Fix **D3**: await all auth DB writes; no fire-and-forget `save()`
+- [ ] 2.6 Fix **D9**: remove `check-user` (or replace with generic "invalid credentials"); no account enumeration
+- [ ] 2.7 Replace NextAuth on web; env rename `NEXTAUTH_*` → `BETTER_AUTH_*`
+- [ ] 2.8 Auth/authorization tests (sign-up as learner only, sign-in, sign-out, role guards, owner checks, session expiry, password never returned)
+- **Done when:** D1/D2/D3/D9 closed; no plaintext passwords in DB; no public path to become admin.
 
 ## Phase 3 — Backend (Hono on Cloudflare Workers) ⬜
 - [ ] 3.1 `apps/api` scaffold with `cf` CLI, Hono, env bindings, middleware chain, error contract
 - [ ] 3.2 `packages/db` → Mongoose 9; schemas per ARCHITECTURE §5.7; migration + seed scripts (dry-run first)
-- [ ] 3.3 Modules: catalog, cart, orders (create/verify/webhook), admin — with DB, contract, authN/authZ, validation tests each
-- [ ] 3.4 Move Better Auth into the Worker; web rewrites `/api/*` → `API_ORIGIN`
-- [ ] 3.5 Delete Next API routes; fix D6, D7, D8, D10, D13, D14
-- [ ] 3.6 `api-smoke-testing` pass; latency check (Durable Object only if needed, A15)
+- [ ] 3.3 Fix **D13**: safe DB connect (don't mark connected before resolve; fail loud on missing URL; retry policy)
+- [ ] 3.4 Modules: catalog, cart, orders (create/verify/webhook), admin — with DB, contract, authN/authZ, validation tests each
+- [ ] 3.5 Fix **D6**: admin `[courseId]` stops after 403; always connects DB; proper status codes
+- [ ] 3.6 Fix **D7**: no mass-assign from `req.body`; whitelist fields; ownership checks on update/delete
+- [ ] 3.7 Fix **D8**: remove spoofable `x-request-source` bypass; public catalog returns published only
+- [ ] 3.8 Fix **D10**: never 200-with-`statusCode` in body; unified error contract
+- [ ] 3.9 Finish **D14**: single Zod/types in `@coursex/contracts`; fix package `types` fields pointing at `.js`
+- [ ] 3.10 Move Better Auth into the Worker; web rewrites `/api/*` → `API_ORIGIN`
+- [ ] 3.11 Delete Next API routes; Razorpay webhook idempotency (hardens D4)
+- [ ] 3.12 `api-smoke-testing` pass; latency check (Durable Object only if needed, A15)
+- **Done when:** D6/D7/D8/D10/D13/D14 closed; all API tests green.
 
 ## Phase 4 — Delivery ⬜
 - [ ] 4.1 GitHub Actions: lint, typecheck, test:frontend, test:backend, build, e2e, audit (Turbo affected + cache)
 - [ ] 4.2 Vercel: root dir `apps/web`, env vars updated, previews
 - [ ] 4.3 Cloudflare: `cf deploy` from CI with scoped token; preview + production
-- [ ] 4.4 Root README rewrite (D17), CI badge
+- [ ] 4.4 Fix **D17** (rest): root README rewrite + CI badge
+- **Done when:** D17 closed; CI green on `dev`/`master`.
 
 ## Phase 5 — Simplify & audit ⬜
 - [ ] 5.1 `code-simplifier` over all packages
@@ -131,8 +147,33 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 
 ---
 
+## Defect → slice map (every D# must stay checked off here)
+
+| ID | Slice | Checkbox |
+| --- | --- | --- |
+| D1 | 2.2 | open admin signup removed; unified learner signup (A16) |
+| D2 | 2.4 | **salted hashes** (Better Auth scrypt); no plaintext |
+| D3 | 2.5 | await auth DB writes |
+| D4 | 1.5.3–1.5.4 (+ 3.11 webhook) | server amount + signature verify + record purchase |
+| D5 | 1.5.2 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` in browser |
+| D6 | 3.5 | admin course GET after 403 / DB connect |
+| D7 | 3.6 | mass-assign + ownership |
+| D8 | 3.7 | marquee header bypass / unpublished leak |
+| D9 | 2.6 | account enumeration / remove `check-user` |
+| D10 | 3.8 | HTTP 200-with-error body |
+| D11 | 1.1.3 | addToCart find/update crash |
+| D12 | 1.1.3 | useCart debounce |
+| D13 | 3.3 | ensureDbConnected race |
+| D14 | 1.1.1 + 3.9 | duplicated types / wrong `types` field |
+| D15 | 1.2.3 | next/image `**` host |
+| D16 | 1.1.5 + 1.2.5 | dead JWT / duplicate app bars / selectors |
+| D17 | 0.2.7 + 4.4 | `.DS_Store` + template README |
+
+---
+
 ## Change log
 
 | Date | Slice | Change |
 | --- | --- | --- |
 | 2026-12-21 | 0.1 | Created `dev`, skills, AGENTS/CLAUDE/ARCHITECTURE/SLICES, env files. Not committed — awaiting review. |
+| 2026-12-21 | 0.1 | A16: admin signup = normal users + seeded demo admin. D1–D17 each have explicit slice checkboxes; D2 salted hashing spelled out in 2.4. |

@@ -31,7 +31,7 @@
 CourseX is a course marketplace.
 
 - **Learners** sign in with Google, browse published courses, add them to a cart, pay via Razorpay (test mode, see §5.6), and see purchased courses in their library.
-- **Admins (instructors)** sign in with email + password, create/edit/delete their own courses and publish them.
+- **Admins (instructors)** use the **same sign-up as everyone else** (portfolio app — no separate open admin registration). Default role is `learner`. A **seeded demo admin** is used to exercise admin UI; promote others only via seed/script, never via a public "sign up as admin" path (fixes D1).
 
 ### 1.1 Domain glossary
 
@@ -90,7 +90,7 @@ packages/eslint-config-custom
 | ID | Defect | Fixed in |
 | --- | --- | --- |
 | D1 | **Anyone can register as admin** — `admin-signup` credentials provider creates an admin for any email. | Phase 2 |
-| D2 | Admin passwords stored and compared **in plaintext**; password logged to console. | Phase 2 |
+| D2 | Admin passwords stored and compared **in plaintext**; password logged to console. **Must use salted hashes** (Better Auth / scrypt — never roll our own). | Phase 2 |
 | D3 | `newAdmin.save()` not awaited in signup. | Phase 2 |
 | D4 | Payment amount trusted from client; payment never verified; **purchases never recorded** (`purchasedCourses` is never written). | 1.5 (flow) / Phase 3 (hardening) |
 | D5 | Client checkout reads `process.env.RAZORPAY_KEY_ID` (undefined in browser) instead of `NEXT_PUBLIC_RAZORPAY_KEY_ID`; hard-coded prefill. | 1.5 |
@@ -128,13 +128,9 @@ packages/eslint-config-custom
 | A13 | One canonical skills folder: `.agents/skills/{core,frontend,backend,deployment}`. | Accepted |
 | A14 | Use Cloudflare `cf` CLI (not Wrangler) for the new API project. | Accepted |
 | A15 | Mongo connection per request in Workers first; move to a Durable Object only if p95 latency is unacceptable. | Accepted |
+| A16 | **Unified signup as normal users.** Everyone registers as `learner` via the same flow (email/password and/or Google). No public admin self-signup. Portfolio demo: seed one admin (documented credentials in README / seed output). Optional "Try as demo admin" can link to those credentials later; not required. | Accepted |
 
-**Open questions** (resolve before the listed phase):
-
-| Q | Question | Before |
-| --- | --- | --- |
-| O1 | Admin sign-up policy: invite-only, allow-list of emails, or a single seeded demo admin for recruiters? (Open self-signup as admin — D1 — is not acceptable.) | Phase 2 |
-| O2 | Do we keep a public "Try as demo admin" button on the sign-in page? | Phase 2 |
+**Open questions:** none remaining from the grill (O1/O2 resolved by A16).
 
 ---
 
@@ -370,7 +366,7 @@ All schemas: `timestamps: true`, `strict: "throw"` on writes from user input, re
 1. **Authorization on the server, every request.** Role (`requireRole`) **and** ownership (`ownerId === session.user.id`) checks for admin resources. Client-side guards are UX only.
 2. **Validate every input** (body, params, query, headers, webhooks) with Zod. Whitelist fields — no `new Model(req.body)` / `findByIdAndUpdate(id, req.body)` (D7).
 3. **Never trust client money.** Amounts are computed on the server from DB prices. Payments are verified by HMAC signature before granting anything (D4).
-4. **Passwords**: hashed by Better Auth (scrypt). Never logged, never returned. No account enumeration in error messages (D9).
+4. **Passwords**: **salted hashes only** via Better Auth (scrypt with per-password salt — D2). Never store or compare plaintext. Never log passwords. Never return them. No account enumeration in error messages (D9).
 5. **Sessions**: httpOnly, `Secure`, `SameSite=Lax` cookies, first-party via the `/api` rewrite. No tokens in `localStorage`.
 6. **Secrets**: only in Vercel/Cloudflare secret stores and git-ignored local files. Mark Vercel vars as *Sensitive*. Never prefix a secret with `NEXT_PUBLIC_`.
 7. **Logging**: no PII, passwords, tokens, or full payment payloads. Log request IDs.
