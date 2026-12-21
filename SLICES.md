@@ -1,7 +1,7 @@
 # CourseX — Slice Tracker
 
 > Companion to [`ARCHITECTURE.md`](./ARCHITECTURE.md). Every change is planned and tracked here.
-> **Current slice:** `0.1` — awaiting user review.
+> **Current slice:** `0.2` — next up (tooling & characterisation tests).
 
 ## How a slice runs
 
@@ -35,14 +35,14 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 
 ## Phase 0 — Groundwork
 
-### Slice 0.1 — Docs, skills, env 🟦
+### Slice 0.1 — Docs, skills, env ✅
 - [x] 0.1.1 Create `dev` from `master` (no development branch existed locally or on origin)
 - [x] 0.1.2 Install deduplicated skills into `.agents/skills/{core,frontend,backend,deployment}` (24 skills; conflicts resolved in ARCHITECTURE §13.3)
 - [x] 0.1.3 `AGENTS.md` + `CLAUDE.md` entry points
 - [x] 0.1.4 `ARCHITECTURE.md` (HLD, LLD, security, testing, CI/CD, UI/UX, animation, responsiveness, skills)
 - [x] 0.1.5 `SLICES.md` with `cloc` baseline
 - [x] 0.1.6 `.env.example` (committed) and `.env.dev` (git-ignored) using the Vercel variable names; `.gitignore` updated
-- **Done when:** user approves the docs.
+- **Done when:** user approves the docs. — approved 2026-12-21 (`e12985b`, `e21ff3f`).
 
 ### Slice 0.2 — Tooling & characterisation tests ⬜
 - [ ] 0.2.1 Remove tracked `.DS_Store`; Turbo 1.x → 2.x (`pipeline` → `tasks`); root scripts `test`, `test:unit`, `test:frontend`, `test:backend`, `test:e2e`, `typecheck`
@@ -177,3 +177,4 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 | --- | --- | --- |
 | 2026-12-21 | 0.1 | Created `dev`, skills, AGENTS/CLAUDE/ARCHITECTURE/SLICES, env files. Not committed — awaiting review. |
 | 2026-12-21 | 0.1 | A16: admin signup = normal users + seeded demo admin. D1–D17 each have explicit slice checkboxes; D2 salted hashing spelled out in 2.4. |
+| 2026-12-21 | 0.1 | Slice approved; tracker advances to 0.2. |
