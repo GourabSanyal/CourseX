@@ -1,9 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { ensureDbConnected } from "@/lib/dbConnect";
 import { Course, User } from "db";
-import { getToken } from "next-auth/jwt";
-import { authOptions } from "../auth/[...nextauth]";
-import { getServerSession } from "next-auth";
+import { requireSession } from "@/lib/api-auth-guard";
 
 type Course = {
   _id: string;
@@ -25,24 +23,16 @@ type ResponseData =
     }
   | ErrorObj;
 
-const secret = process.env.NEXTAUTH_SECRET;
-
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<ResponseData>
 ) {
   try {
     await ensureDbConnected();
-    const session = await getServerSession(req, res, authOptions);
-    const token = await getToken({ req, secret });
-
-    if (!session || !token) {
-      res.json({
-        message: "Session expired, please relogin to continue",
-        statusCode: 403,
-      });
-    } else {
-      const email = token?.email;
+    const session = await requireSession(req, res);
+    if (!session) return;
+    {
+      const email = session.user.email;
       let loggedUser = await User.findOne({ email }).populate(
         "purchasedCourses"
       );

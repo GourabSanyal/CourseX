@@ -1,10 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { ensureDbConnected } from "@/lib/dbConnect";
-import { getToken } from "next-auth/jwt";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]";
 import { User, Course } from "db";
 import mongoose from "mongoose";
+import { requireSession } from "@/lib/api-auth-guard";
 
 type Course = {
   _id: string;
@@ -26,24 +24,16 @@ type ResponseData =
     }
   | ErrorObj;
 
-const secret = process.env.NEXTAUTH_SECRET;
-
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<ResponseData>
 ) {
   try {
     await ensureDbConnected();
-    const session = await getServerSession(req, res, authOptions);
-    const token = await getToken({ req, secret });
-
-    if (!session || !token) {
-      res.json({
-        message: "Session expired, please relogin to continue",
-        success: false,
-      });
-    } else {
-      const userEmail = token?.email;
+    const session = await requireSession(req, res);
+    if (!session) return;
+    {
+      const userEmail = session.user.email;
       const incomingCart = Object.values(req.body.cart);
       const user = await User.findOne({ email: userEmail });
 

@@ -1,14 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createHmac } from "node:crypto";
-import { getToken } from "next-auth/jwt";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]";
 import { ensureDbConnected } from "@/lib/dbConnect";
 import { User } from "db";
+import { getApiSession } from "@/lib/api-session";
 
 type ResponseData = { success: boolean; message: string };
-
-const secret = process.env.NEXTAUTH_SECRET;
 
 /**
  * Verify Razorpay payment signature, enroll courses, clear cart (D4).
@@ -23,9 +19,8 @@ export default async function handler(
   }
 
   try {
-    const session = await getServerSession(req, res, authOptions);
-    const token = await getToken({ req, secret });
-    if (!session || !token?.email) {
+    const session = await getApiSession(req);
+    if (!session?.user?.email) {
       return res.status(403).json({ success: false, message: "Unauthorized" });
     }
 
@@ -57,7 +52,7 @@ export default async function handler(
     }
 
     await ensureDbConnected();
-    const user = await User.findOne({ email: token.email });
+    const user = await User.findOne({ email: session.user.email });
     if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
     }

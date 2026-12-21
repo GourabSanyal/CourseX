@@ -1,11 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { ensureDbConnected } from "@/lib/dbConnect";
 import { Admin, Course } from "db";
-import { getToken } from "next-auth/jwt";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]";
+import { requireAdmin } from "@/lib/api-auth-guard";
 
-type Course = {
+type CourseDoc = {
   _id: string;
   description: string;
   price: number;
@@ -21,46 +19,40 @@ type ErrorObj = {
 type ResponseData =
   | {
       message: string;
-      data: Course[] | null;
+      data: CourseDoc[] | null;
     }
   | ErrorObj;
-const secret = process.env.NEXTAUTH_SECRET;
 
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
   try {
     await ensureDbConnected();
-    const session = await getServerSession(req, res, authOptions);
-    const token = await getToken({ req, secret });
-    if (
-      (!session && !token) ||
-      (session?.user.role !== "admin" && token?.role !== "admin")
-    ) {
-      res.json({
-        message: "Session expired, please relogin to continue",
-        statusCode: 403,
-      });
-    } else {
-      const email = token?.email;
-      const role = token?.role;
+    const session = await requireAdmin(req, res);
+    if (!session) return;
 
-      let admin = await Admin.findOne({ email, role });
-      let courses: Course[] = await Course.find({
-        _id: { $in: admin.createdCourses },
+    const email = session.user.email;
+    const admin = await Admin.findOne({ email, role: "admin" });
+    if (!admin) {
+      return res.json({
+        message: "You have not created any course yet!",
+        statusCode: 200,
       });
-      if (!courses.length) {
-        res.json({
-          message: "You have not created any course yet!",
-          statusCode: 200,
-        });
-      } else {
-        res.json({ message: "This is all your courses", data: courses });
-      }
     }
+
+    const courses: CourseDoc[] = await Course.find({
+      _id: { $in: admin.createdCourses },
+    });
+    if (!courses.length) {
+      return res.json({
+        message: "You have not created any course yet!",
+        statusCode: 200,
+      });
+    }
+    return res.json({ message: "This is all your courses", data: courses });
   } catch (error) {
-    res.json({
+    return res.json({
       message: "Error from api admin/your-courses",
       statusCode: 401,
     });

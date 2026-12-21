@@ -1,9 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { ensureDbConnected } from "@/lib/dbConnect";
 import { Course, User } from "db";
-import { getToken } from "next-auth/jwt";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]";
+import { getApiSession } from "@/lib/api-session";
 
 type CourseDoc = {
   _id: string;
@@ -23,20 +21,19 @@ type ResponseData =
     }
   | { message: string; statusCode: number };
 
-const secret = process.env.NEXTAUTH_SECRET;
-
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<ResponseData>,
 ) {
   try {
     await ensureDbConnected();
-    const session = await getServerSession(req, res, authOptions);
-    const token = await getToken({ req, secret });
+    const session = await getApiSession(req);
     const isMarqueeRequest = req.headers["x-request-source"] === "marquee";
 
-    if (isMarqueeRequest || (!session && !token)) {
-      const courses = await Course.find(isMarqueeRequest ? {} : { published: true });
+    if (isMarqueeRequest || !session?.user) {
+      const courses = await Course.find(
+        isMarqueeRequest ? {} : { published: true },
+      );
       return res.json({
         message: isMarqueeRequest
           ? "All published courses for marquee"
@@ -46,9 +43,9 @@ export default async function handler(
     }
 
     const courses = await Course.find({});
-    const email = token?.email;
+    const email = session.user.email;
 
-    if (token?.role === "admin") {
+    if (session.user.role === "admin") {
       return res.json({ message: "all courses for admin", data: courses });
     }
 

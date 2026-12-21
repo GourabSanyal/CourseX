@@ -1,17 +1,13 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { ensureDbConnected } from "@/lib/dbConnect";
 import { User } from "db";
-import { getToken } from "next-auth/jwt";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]";
+import { requireSession } from "@/lib/api-auth-guard";
 
 type ResponseData = {
   message: string;
   success: boolean;
   inCart?: boolean;
 };
-
-const secret = process.env.NEXTAUTH_SECRET;
 
 /** Toggle course in cart — fixes D11 (was findOneAndUpdate without update). */
 export default async function handler(
@@ -24,22 +20,15 @@ export default async function handler(
 
   try {
     await ensureDbConnected();
-    const session = await getServerSession(req, res, authOptions);
-    const token = await getToken({ req, secret });
-
-    if (!session || !token?.email) {
-      return res.status(403).json({
-        message: "Session expired, please relogin to continue",
-        success: false,
-      });
-    }
+    const session = await requireSession(req, res);
+    if (!session) return;
 
     const courseId = req.body?.courseId as string | undefined;
     if (!courseId) {
       return res.status(400).json({ message: "courseId is required", success: false });
     }
 
-    const user = await User.findOne({ email: token.email });
+    const user = await User.findOne({ email: session.user.email });
     if (!user) {
       return res.status(404).json({ message: "User not found", success: false });
     }
@@ -49,22 +38,26 @@ export default async function handler(
     );
 
     if (isInCart) {
-      user.cart.pull(courseId);
-    } else {
-      user.cart.push(courseId);
+      user.cart = user.cart.filter(
+        (id: { toString: () => string }) => id.toString() !== courseId,
+      );
+      await user.save();
+      return res.json({
+        message: "Removed from cart",
+        success: true,
+        inCart: false,
+      });
     }
-    await user.save();
 
-    return res.status(200).json({
-      message: isInCart ? "Items removed from cart" : "Item added to cart",
+    user.cart.push(courseId as never);
+    await user.save();
+    return res.json({
+      message: "Added to cart",
       success: true,
-      inCart: !isInCart,
+      inCart: true,
     });
   } catch (error) {
-    console.error("error in add to cart API", error);
-    return res.status(500).json({
-      message: "Error from api user/addToCart",
-      success: false,
-    });
+    console.error("addToCart error", error);
+    return res.status(500).json({ message: "Server error", success: false });
   }
 }

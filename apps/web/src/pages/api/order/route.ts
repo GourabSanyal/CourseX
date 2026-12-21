@@ -1,10 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { getToken } from "next-auth/jwt";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]";
 import Razorpay from "razorpay";
 import { ensureDbConnected } from "@/lib/dbConnect";
 import { Course, User } from "db";
+import { requireSession } from "@/lib/api-auth-guard";
 
 type ResponseData = {
   message?: string;
@@ -14,8 +12,6 @@ type ResponseData = {
   keyId?: string;
   statusCode?: number;
 };
-
-const secret = process.env.NEXTAUTH_SECRET;
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID ?? "",
@@ -28,18 +24,11 @@ export default async function POST(
   res: NextApiResponse<ResponseData>,
 ) {
   try {
-    const session = await getServerSession(req, res, authOptions);
-    const token = await getToken({ req, secret });
-
-    if (!session || !token?.email) {
-      return res.status(403).json({
-        message: "Session expired, please relogin to continue",
-        statusCode: 403,
-      });
-    }
+    const session = await requireSession(req, res);
+    if (!session) return;
 
     await ensureDbConnected();
-    const user = await User.findOne({ email: token.email });
+    const user = await User.findOne({ email: session.user.email });
     if (!user || !user.cart?.length) {
       return res.status(400).json({
         message: "Cart is empty",
@@ -70,7 +59,8 @@ export default async function POST(
       orderID: order.id,
       amount: amountInPaise,
       currency: "INR",
-      keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+      keyId:
+        process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID,
     });
   } catch (error) {
     console.error("Error from order/route", error);
