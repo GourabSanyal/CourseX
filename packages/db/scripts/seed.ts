@@ -1,9 +1,7 @@
 /**
  * Idempotent seed for local / characterisation DB.
- * Usage: yarn workspace db seed
- *
- * Uses plaintext admin password intentionally — matches current NextAuth
- * credentials provider (D2 is fixed in Phase 2 with salted hashes).
+ * Better Auth users get salted hashes (D2). Legacy Admin/User rows remain for
+ * cart/ownership until Phase 3 migration — Admin.password is NOT written.
  */
 import mongoose from "mongoose";
 import { Admin, Course, User } from "../src/index";
@@ -12,6 +10,7 @@ import {
   demoCourses,
   demoLearner,
 } from "@coursex/test-utils/fixtures";
+import { seedBetterAuthUsers } from "./seed-better-auth";
 
 async function seed() {
   const uri = process.env.DB_CONNECTION_URL;
@@ -24,22 +23,29 @@ async function seed() {
 
   let admin = await Admin.findOne({ email: demoAdmin.email });
   if (!admin) {
-    admin = await Admin.create(demoAdmin);
-    console.log("Created admin:", demoAdmin.email);
+    admin = await Admin.create({
+      username: demoAdmin.username,
+      email: demoAdmin.email,
+      role: "admin",
+      createdCourses: [],
+    });
+    console.log("Created legacy admin row:", demoAdmin.email);
   } else {
-    console.log("Admin already exists:", demoAdmin.email);
+    console.log("Legacy admin exists:", demoAdmin.email);
   }
 
   let learner = await User.findOne({ email: demoLearner.email });
   if (!learner) {
     learner = await User.create({
-      ...demoLearner,
+      username: demoLearner.username,
+      email: demoLearner.email,
+      role: "user",
       purchasedCourses: [],
       cart: [],
     });
-    console.log("Created learner:", demoLearner.email);
+    console.log("Created legacy learner row:", demoLearner.email);
   } else {
-    console.log("Learner already exists:", demoLearner.email);
+    console.log("Legacy learner exists:", demoLearner.email);
   }
 
   for (const course of demoCourses) {
@@ -56,7 +62,25 @@ async function seed() {
   }
 
   await mongoose.disconnect();
+
+  await seedBetterAuthUsers(uri, [
+    {
+      email: demoAdmin.email,
+      password: demoAdmin.password,
+      name: demoAdmin.username,
+      role: "admin",
+    },
+    {
+      email: demoLearner.email,
+      password: demoLearner.password,
+      name: demoLearner.username,
+      role: "learner",
+    },
+  ]);
+
   console.log("Seed complete.");
+  console.log("Demo admin:", demoAdmin.email, "/", demoAdmin.password);
+  console.log("Demo learner:", demoLearner.email, "/", demoLearner.password);
 }
 
 seed().catch((error) => {

@@ -46,5 +46,6 @@ export const demoAdmin = {
 export const demoLearner = {
   username: "Demo Learner",
   email: "learner@coursex.dev",
-  role: "user" as const,
+  password: "LearnerDemo123!",
+  role: "learner" as const,
 };

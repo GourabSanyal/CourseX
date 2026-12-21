@@ -10,6 +10,7 @@ import {
   demoCourses,
   demoLearner,
 } from "@coursex/test-utils/fixtures";
+import { seedBetterAuthUsers } from "./seed-better-auth";
 
 async function main() {
   const memory = await MongoMemoryServer.create();
@@ -17,14 +18,41 @@ async function main() {
   process.env.DB_CONNECTION_URL = uri;
   await mongoose.connect(uri);
 
-  const admin = await Admin.create(demoAdmin);
-  await User.create({ ...demoLearner, purchasedCourses: [], cart: [] });
+  const admin = await Admin.create({
+    username: demoAdmin.username,
+    email: demoAdmin.email,
+    role: "admin",
+    createdCourses: [],
+  });
+  await User.create({
+    username: demoLearner.username,
+    email: demoLearner.email,
+    role: "user",
+    purchasedCourses: [],
+    cart: [],
+  });
   for (const course of demoCourses) {
     const created = await Course.create(course);
     await Admin.findByIdAndUpdate(admin._id, {
       $addToSet: { createdCourses: created._id },
     });
   }
+
+  await mongoose.disconnect();
+  await seedBetterAuthUsers(uri, [
+    {
+      email: demoAdmin.email,
+      password: demoAdmin.password,
+      name: demoAdmin.username,
+      role: "admin",
+    },
+    {
+      email: demoLearner.email,
+      password: demoLearner.password,
+      name: demoLearner.username,
+      role: "learner",
+    },
+  ]);
 
   console.log("Memory Mongo seeded.");
   console.log("DB_CONNECTION_URL=" + uri);
