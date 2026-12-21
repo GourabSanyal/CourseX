@@ -8,7 +8,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 declare global {
   interface Window {
@@ -22,10 +22,18 @@ declare global {
 export function CartSheet() {
   const open = useUiStore((s) => s.cartOpen);
   const setCartOpen = useUiStore((s) => s.setCartOpen);
-  const { data, isLoading } = useCourses();
+  // Only fetch cart when the sheet is open — avoids slowing every page after OAuth
+  const { data, isLoading } = useCourses({ enabled: open });
   const toggle = useToggleCart();
   const router = useRouter();
   const [paying, setPaying] = useState(false);
+  const [scriptReady, setScriptReady] = useState(false);
+
+  useEffect(() => {
+    if (open && typeof window.Razorpay === "function") {
+      setScriptReady(true);
+    }
+  }, [open]);
 
   const cartItems = data?.inCart ?? [];
   const total = cartItems.reduce((s, c) => s + (c.price ?? 0), 0);
@@ -33,14 +41,20 @@ export function CartSheet() {
   async function checkout() {
     setPaying(true);
     try {
+      if (!scriptReady || typeof window.Razorpay !== "function") {
+        toast.error("Payment script still loading — try again");
+        return;
+      }
+
       const order = await api.createOrder();
-      if (!order.orderID || !order.keyId) {
+      const keyId = order.keyId;
+      if (!order.orderID || !keyId) {
         toast.error(order.message ?? "Failed to create order");
         return;
       }
 
       const rzp = new window.Razorpay({
-        key: order.keyId,
+        key: keyId,
         amount: order.amount,
         currency: order.currency ?? "INR",
         name: "CourseX",
@@ -76,7 +90,15 @@ export function CartSheet() {
 
   return (
     <>
-      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
+      {/* Load Checkout.js only when cart opens — avoids global whitelist errors */}
+      {open && (
+        <Script
+          src="https://checkout.razorpay.com/v1/checkout.js"
+          strategy="afterInteractive"
+          onLoad={() => setScriptReady(true)}
+          onError={() => toast.error("Could not load payment script")}
+        />
+      )}
       <Sheet open={open} onOpenChange={setCartOpen}>
         <SheetContent>
           <SheetHeader>
@@ -117,10 +139,14 @@ export function CartSheet() {
             <Button
               variant="gradient"
               className="w-full"
-              disabled={cartItems.length === 0 || paying}
+              disabled={cartItems.length === 0 || paying || !scriptReady}
               onClick={() => void checkout()}
             >
-              {paying ? "Processing…" : "Checkout"}
+              {paying
+                ? "Processing…"
+                : !scriptReady
+                  ? "Loading payment…"
+                  : "Checkout"}
             </Button>
           </div>
         </SheetContent>

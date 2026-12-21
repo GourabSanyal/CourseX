@@ -1,7 +1,6 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-import { redirect } from "next/navigation";
+import { useRequireSession } from "@/hooks/use-require-session";
 import { usePurchases } from "@/hooks/use-courses";
 import { CourseCard, CourseCardSkeleton } from "@/components/course-card";
 import { FadeIn } from "@/components/motion/fade-in";
@@ -9,10 +8,12 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
 export default function MyCoursesPage() {
-  const { data: session, status } = useSession();
-  const { data: courses = [], isLoading } = usePurchases();
+  const { isPending, allowed } = useRequireSession({ role: "learner" });
+  const { data: courses = [], isLoading } = usePurchases({
+    enabled: allowed,
+  });
 
-  if (status === "loading") {
+  if (isPending || !allowed) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -24,14 +25,6 @@ export default function MyCoursesPage() {
     );
   }
 
-  if (!session) {
-    redirect("/sign-in");
-  }
-
-  if (session.user?.role === "admin") {
-    redirect("/admin");
-  }
-
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <FadeIn>
@@ -39,7 +32,7 @@ export default function MyCoursesPage() {
           My courses
         </h1>
         <p className="mt-2 text-muted-foreground">
-          Courses you have purchased.
+          Courses you own after a verified demo purchase.
         </p>
       </FadeIn>
 

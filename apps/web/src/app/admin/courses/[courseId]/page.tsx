@@ -2,8 +2,7 @@
 
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
-import { redirect } from "next/navigation";
+import { useRequireSession } from "@/hooks/use-require-session";
 import { api, type Course } from "@coursex/contracts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,18 +15,19 @@ export default function EditCoursePage({
   params: Promise<{ courseId: string }>;
 }) {
   const { courseId } = use(params);
-  const { data: session, status } = useSession();
+  const { isPending, allowed } = useRequireSession({ role: "admin" });
   const router = useRouter();
   const [course, setCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState(false);
 
-  if (status !== "loading" && (!session || session.user?.role !== "admin")) {
-    redirect("/unauthorized");
-  }
-
   useEffect(() => {
+    if (!allowed) return;
     void api.getAdminCourse(courseId).then(setCourse);
-  }, [courseId]);
+  }, [courseId, allowed]);
+
+  if (isPending || !allowed) {
+    return <p className="p-12 text-center text-muted-foreground">Loading…</p>;
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

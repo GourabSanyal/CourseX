@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSession } from "next-auth/react";
-import { redirect } from "next/navigation";
+import { useRequireSession } from "@/hooks/use-require-session";
 import { useAdminCourses } from "@/hooks/use-courses";
 import { api } from "@coursex/contracts";
 import { CourseCard, CourseCardSkeleton } from "@/components/course-card";
@@ -13,11 +12,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@coursex/contracts";
 
 export default function AdminDashboardPage() {
-  const { data: session, status } = useSession();
-  const { data: courses = [], isLoading, refetch } = useAdminCourses();
+  const { session, isPending, allowed } = useRequireSession({ role: "admin" });
+  const { data: courses = [], isLoading, refetch } = useAdminCourses({
+    enabled: allowed,
+  });
   const qc = useQueryClient();
 
-  if (status === "loading") {
+  if (isPending || !allowed) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -27,10 +28,6 @@ export default function AdminDashboardPage() {
         </div>
       </div>
     );
-  }
-
-  if (!session || session.user?.role !== "admin") {
-    redirect("/unauthorized");
   }
 
   async function onDelete(id: string) {
@@ -49,7 +46,7 @@ export default function AdminDashboardPage() {
               Admin dashboard
             </h1>
             <p className="mt-2 text-muted-foreground">
-              Welcome{session.user?.name ? `, ${session.user.name}` : ""}.
+              Welcome{session?.user?.name ? `, ${session.user.name}` : ""}.
             </p>
           </div>
           <Button variant="gradient" asChild>

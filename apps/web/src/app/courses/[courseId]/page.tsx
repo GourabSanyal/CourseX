@@ -3,7 +3,7 @@
 import { use } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSession } from "next-auth/react";
+import { authClient } from "@/lib/auth-client";
 import { useCourses, useToggleCart } from "@/hooks/use-courses";
 import { AddToCartButton } from "@/components/course-card";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,7 @@ export default function CourseDetailPage({
   params: Promise<{ courseId: string }>;
 }) {
   const { courseId } = use(params);
-  const { data: session } = useSession();
+  const { data: session } = authClient.useSession();
   const { data, isLoading } = useCourses();
   const toggle = useToggleCart();
 
@@ -69,7 +69,7 @@ export default function CourseDetailPage({
           </Badge>
         </div>
         <div className="mt-8 max-w-xs">
-          {session?.user?.role === "user" ? (
+          {(session?.user?.role === "learner" || session?.user?.role === "user") ? (
             <AddToCartButton
               inCart={inCart}
               loading={toggle.isPending}

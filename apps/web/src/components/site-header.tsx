@@ -1,34 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { useSession, signOut } from "next-auth/react";
 import { Menu, ShoppingCart, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useUiStore } from "@coursex/contracts";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { CartSheet } from "@/components/cart-sheet";
+import { authClient } from "@/lib/auth-client";
 
 export function SiteHeader() {
-  const { data: session } = useSession();
+  const { data: session, isPending } = authClient.useSession();
   const { resolvedTheme, setTheme } = useTheme();
   const setCartOpen = useUiStore((s) => s.setCartOpen);
   const setSignInOpen = useUiStore((s) => s.setSignInOpen);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const role = session?.user?.role;
-
+  const role = session?.user?.role as string | undefined;
+  const isLearner = role === "learner" || role === "user";
+  // While session is resolving, keep guest nav (Catalog only) — don't flash Sign in
   const links =
-    role === "admin"
-      ? [
-          { href: "/admin", label: "Dashboard" },
-          { href: "/admin/courses/new", label: "New course" },
-        ]
-      : role === "user"
+    isPending
+      ? [{ href: "/courses", label: "Catalog" }]
+      : role === "admin"
         ? [
-            { href: "/courses", label: "Catalog" },
-            { href: "/my-courses", label: "My courses" },
+            { href: "/admin", label: "Dashboard" },
+            { href: "/admin/courses/new", label: "New course" },
           ]
-        : [{ href: "/courses", label: "Catalog" }];
+        : isLearner
+          ? [
+              { href: "/courses", label: "Catalog" },
+              { href: "/my-courses", label: "My courses" },
+            ]
+          : [{ href: "/courses", label: "Catalog" }];
 
   return (
     <>
@@ -59,12 +62,11 @@ export function SiteHeader() {
                 setTheme(resolvedTheme === "light" ? "dark" : "light")
               }
             >
-              {/* CSS-only icons avoid next-themes hydration mismatch */}
               <Sun className="hidden dark:block" />
               <Moon className="dark:hidden" />
             </Button>
 
-            {role === "user" && (
+            {isLearner && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -75,11 +77,24 @@ export function SiteHeader() {
               </Button>
             )}
 
-            {session ? (
+            {isPending ? (
+              <span
+                className="inline-flex h-8 w-[4.75rem] animate-pulse rounded-md bg-muted"
+                aria-hidden
+              />
+            ) : session ? (
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => signOut({ callbackUrl: "/" })}
+                onClick={() =>
+                  void authClient.signOut({
+                    fetchOptions: {
+                      onSuccess: () => {
+                        window.location.href = "/";
+                      },
+                    },
+                  })
+                }
               >
                 Sign out
               </Button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useSession } from "next-auth/react";
+import { authClient } from "@/lib/auth-client";
 import { useCourses, useToggleCart } from "@/hooks/use-courses";
 import {
   AddToCartButton,
@@ -14,14 +14,16 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export default function CoursesPage() {
-  const { data: session } = useSession();
+  const { data: session } = authClient.useSession();
   const { data, isLoading, isError, refetch } = useCourses();
   const toggle = useToggleCart();
   const [q, setQ] = useState("");
+  const role = session?.user?.role as string | undefined;
+  const isLearner = role === "learner" || role === "user";
 
   const courses = useMemo(() => {
     const list = (data?.courses ?? []).filter(
-      (c) => c.published !== false || session?.user?.role === "admin",
+      (c) => c.published !== false || role === "admin",
     );
     if (!q.trim()) return list;
     const needle = q.toLowerCase();
@@ -30,7 +32,7 @@ export default function CoursesPage() {
         c.title.toLowerCase().includes(needle) ||
         c.description.toLowerCase().includes(needle),
     );
-  }, [data?.courses, q, session?.user?.role]);
+  }, [data?.courses, q, role]);
 
   const cartIds = new Set((data?.inCart ?? []).map((c) => c._id));
 
@@ -83,7 +85,7 @@ export default function CoursesPage() {
             key={course._id}
             course={course}
             action={
-              session?.user?.role === "user" ? (
+              isLearner ? (
                 <AddToCartButton
                   inCart={cartIds.has(course._id)}
                   loading={toggle.isPending}

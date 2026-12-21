@@ -11,9 +11,10 @@ export function useMarqueeCourses() {
   });
 }
 
-export function useCourses() {
+export function useCourses(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.courses.all,
+    enabled: options?.enabled ?? true,
     queryFn: async () => {
       const res = await api.getAllCourses();
       return {
@@ -26,16 +27,18 @@ export function useCourses() {
   });
 }
 
-export function usePurchases() {
+export function usePurchases(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.purchases.all,
+    enabled: options?.enabled ?? true,
     queryFn: () => api.getPurchasedCourses(),
   });
 }
 
-export function useAdminCourses() {
+export function useAdminCourses(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.admin.myCourses,
+    enabled: options?.enabled ?? true,
     queryFn: () => api.getAdminCourses(),
   });
 }
