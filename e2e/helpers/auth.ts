@@ -4,7 +4,6 @@ import { demoAdmin, demoLearner } from "@coursex/test-utils/fixtures";
 
 const secret = process.env.NEXTAUTH_SECRET;
 
-/** Inject a NextAuth JWT session cookie (characterisation helper). */
 export async function setSessionCookie(
   page: Page,
   user: {
@@ -43,16 +42,11 @@ export async function setSessionCookie(
 }
 
 export async function loginAsAdminViaUi(page: Page): Promise<void> {
-  await page.goto("/");
-  await page.getByRole("button", { name: /^login$/i }).first().click();
-  await page.getByRole("button", { name: /login as admin/i }).click();
-  await expect(page.getByText(/admin sign in/i)).toBeVisible();
-
+  await page.goto("/sign-in");
   await page.getByLabel(/^email$/i).fill(demoAdmin.email);
   await page.getByLabel(/^password$/i).fill(demoAdmin.password);
   await page.getByRole("button", { name: /^sign in$/i }).click();
-
-  await expect(page).toHaveURL(/\/admin\/dashboard/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/admin/, { timeout: 30_000 });
 }
 
 export { demoAdmin, demoLearner };

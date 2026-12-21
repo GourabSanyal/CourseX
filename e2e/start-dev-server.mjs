@@ -127,7 +127,7 @@ const env = {
 
 const child = spawn(
   "yarn",
-  ["workspace", "client", "dev", "--hostname", "localhost", "--port", "3000"],
+  ["workspace", "web", "dev", "--hostname", "localhost", "--port", "3000"],
   { cwd: root, env, stdio: "inherit", shell: true },
 );
 

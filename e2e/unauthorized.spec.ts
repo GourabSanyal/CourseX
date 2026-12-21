@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Unauthorized page (characterisation)", () => {
+test.describe("Unauthorized page", () => {
   test("shows unauthorized message", async ({ page }) => {
-    await page.goto("/shared/unauthorize");
+    await page.goto("/unauthorized");
     await expect(
-      page.getByText(/unauthorize|please login/i),
+      page.getByRole("heading", { name: /unauthorized/i }),
     ).toBeVisible();
   });
 });
