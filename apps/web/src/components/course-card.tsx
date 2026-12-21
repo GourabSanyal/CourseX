@@ -17,13 +17,19 @@ export function CourseCard({
   return (
     <Card className="group overflow-hidden transition-[transform,opacity] duration-[var(--duration-fast)] hover:-translate-y-0.5">
       <div className="relative aspect-video overflow-hidden bg-muted">
-        <Image
-          src={course.imageLink || "/vercel.svg"}
-          alt={course.title}
-          fill
-          className="object-cover"
-          sizes="(max-width: 768px) 100vw, 33vw"
-        />
+        {course.imageLink ? (
+          <Image
+            src={course.imageLink}
+            alt={course.title}
+            fill
+            className="object-cover"
+            sizes="(max-width: 768px) 100vw, 33vw"
+            unoptimized={
+              !course.imageLink.includes("images.unsplash.com") &&
+              !course.imageLink.includes("res.cloudinary.com")
+            }
+          />
+        ) : null}
       </div>
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
