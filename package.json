@@ -6,7 +6,7 @@
   },
   "scripts": {
     "build": "dotenv -e .env.dev -- turbo run build",
-    "dev": "dotenv -e .env.dev -- turbo run dev --filter=client",
+    "dev": "dotenv -e .env.dev -- turbo run dev --filter=web",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test && yarn test:e2e",

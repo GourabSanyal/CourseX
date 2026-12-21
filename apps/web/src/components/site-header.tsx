@@ -1,0 +1,120 @@
+"use client";
+
+import Link from "next/link";
+import { useSession, signOut } from "next-auth/react";
+import { Menu, ShoppingCart, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useUiStore } from "@coursex/contracts";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { CartSheet } from "@/components/cart-sheet";
+
+export function SiteHeader() {
+  const { data: session } = useSession();
+  const { theme, setTheme } = useTheme();
+  const setCartOpen = useUiStore((s) => s.setCartOpen);
+  const setSignInOpen = useUiStore((s) => s.setSignInOpen);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const role = session?.user?.role;
+
+  const links =
+    role === "admin"
+      ? [
+          { href: "/admin", label: "Dashboard" },
+          { href: "/admin/courses/new", label: "New course" },
+        ]
+      : role === "user"
+        ? [
+            { href: "/courses", label: "Catalog" },
+            { href: "/my-courses", label: "My courses" },
+          ]
+        : [{ href: "/courses", label: "Catalog" }];
+
+  return (
+    <>
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <Link href="/" className="text-lg font-semibold tracking-tight">
+            Course<span className="brand-gradient-text">X</span>
+          </Link>
+
+          <nav className="hidden items-center gap-6 md:flex">
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="text-sm text-muted-foreground transition-opacity hover:text-foreground"
+              >
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Toggle theme"
+              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            >
+              {theme === "light" ? <Moon /> : <Sun />}
+            </Button>
+
+            {role === "user" && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Open cart"
+                onClick={() => setCartOpen(true)}
+              >
+                <ShoppingCart />
+              </Button>
+            )}
+
+            {session ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => signOut({ callbackUrl: "/" })}
+              >
+                Sign out
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => setSignInOpen(true)} asChild>
+                <Link href="/sign-in">Sign in</Link>
+              </Button>
+            )}
+
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden"
+              aria-label="Menu"
+              onClick={() => setMobileOpen((v) => !v)}
+            >
+              <Menu />
+            </Button>
+          </div>
+        </div>
+
+        {mobileOpen && (
+          <div className="border-t border-border px-4 py-3 md:hidden">
+            <div className="flex flex-col gap-2">
+              {links.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className="rounded-md px-2 py-2 text-sm hover:bg-muted"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </header>
+      <CartSheet />
+    </>
+  );
+}

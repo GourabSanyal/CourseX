@@ -3,7 +3,7 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@/*": ["apps/client/src/*"],
+      "@/*": ["apps/web/src/*"],
       "packages/*": ["packages/*"]
     }
   },
