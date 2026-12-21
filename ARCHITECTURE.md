@@ -53,7 +53,7 @@ CourseX is a course marketplace.
 
 | Layer | Today |
 | --- | --- |
-| App | Single Next.js 14 app `apps/client`, **Pages Router**, React 18 |
+| App | Single Next.js 14 app `apps/web`, **Pages Router**, React 18 |
 | API | Next API routes inside the same app (`src/pages/api/**`) |
 | Data | MongoDB via Mongoose 7 (`packages/db`), models `User`, `Admin`, `Course` |
 | Auth | NextAuth v4, JWT sessions. Google (learners) + two Credentials providers (`admin-signup`, `admin-signin`) |
@@ -66,7 +66,7 @@ CourseX is a course marketplace.
 ### 2.2 Workspaces
 
 ```
-apps/client                 Next.js app (pages + API routes)
+apps/web                 Next.js app (pages + API routes)
 packages/db                 Mongoose schemas
 packages/store              Recoil atoms/selectors
 packages/ui                 MUI + shadcn mixed components, modals, Signin/Signup
@@ -116,7 +116,7 @@ packages/eslint-config-custom
 | A1 | **Modular monolith, service-ready.** Feature packages with strict public APIs; one web app; one API service. No real micro-frontends/microservices (cost > benefit at this size, conflicts with halving the code). Extraction path documented in §4.3. | Accepted |
 | A2 | Yarn 4 stays. Turbo upgraded to 2.x (`tasks` in `turbo.json`). | Accepted |
 | A17 | Characterisation E2E boots **mongodb-memory-server** alongside Next (Atlas optional for local seed). | Accepted |
-| A3 | Migrate to **App Router, latest stable Next.js + React 19**, page by page, during the UI phase (pages rewritten once, with new design). Record exact versions here in Slice 1.2. | Accepted |
+| A3 | Migrate to **App Router, latest stable Next.js + React 19**, page by page, during the UI phase (pages rewritten once, with new design). **Done in Phase 1:** Next.js `15.5.x`, React `19.x`, app at `apps/web`. | Accepted |
 | A4 | **Better Auth** replaces NextAuth (Phase 2). Single user collection with `role`. Runs in the API Worker. | Accepted |
 | A5 | **MongoDB + Mongoose stays** (Atlas M0 free tier). Upgrade to Mongoose 9 (required for Cloudflare Workers). No move to Postgres/D1. | Accepted |
 | A6 | Frontend on **Vercel** (`*.vercel.app` domain). Backend on **Cloudflare Workers** (Hono). Web proxies `/api/*` to the Worker via Next.js rewrites so cookies stay first-party and no CORS is needed. | Accepted |
@@ -174,7 +174,7 @@ Each backend module (`auth`, `catalog`, `cart`, `orders`, `admin`) owns its rout
 
 ```
 apps/
-  web/                    Next.js App Router shell: routes, layouts, providers, rewrites (renamed from apps/client)
+  web/                    Next.js App Router shell: routes, layouts, providers, rewrites (renamed from apps/web)
   api/                    Hono app on Cloudflare Workers (Phase 3)
 packages/
   features/
