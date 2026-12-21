@@ -1,0 +1,138 @@
+# CourseX — Slice Tracker
+
+> Companion to [`ARCHITECTURE.md`](./ARCHITECTURE.md). Every change is planned and tracked here.
+> **Current slice:** `0.1` — awaiting user review.
+
+## How a slice runs
+
+1. Branch `slice/<id>-<name>` off `dev`.
+2. Write/extend characterisation tests for the area **before** changing it (they must pass on the old code).
+3. Implement sub-slices; tick them here as they land.
+4. Run: `yarn lint`, `yarn typecheck`, relevant `yarn test:*`, `cloc` (below). Run `find-bugs` on the diff; `security-review` if auth/payments/API; `web-design-guidelines` if UI.
+5. Stop and report to the user: diff summary · test results · `cloc` delta · open issues.
+6. **Commit only after user approval.** Merge into `dev`, update the status and the metrics table below.
+
+Status legend: ⬜ not started · 🟨 in progress · 🟦 awaiting review · ✅ approved & committed
+
+## Line-count metric
+
+Handwritten, non-test source under `apps/` and `packages/` (`.ts .tsx .js .jsx .mjs .css`), git-tracked, excluding `*.test.*`, `*.spec.*`, `next-env.d.ts`, generated shadcn files (`packages/ui/src/components/ui/**`, today `packages/ui/components/Button.tsx`), and `.agents/`.
+
+```bash
+git ls-files apps packages | rg '\.(ts|tsx|js|jsx|mjs|css)$' \
+  | rg -v '(\.test\.|\.spec\.|next-env\.d\.ts|packages/ui/(src/)?components/(ui/|Button\.tsx))' > /tmp/cloc-list.txt
+perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://github.com/AlDanial/cloc)
+```
+
+**Baseline (`master` @ `9474139`, 2026-12-21): 5,469 code lines / 85 files** (TS 5,058 · CSS 251 · JS 160). **Target: ≤ 2,734.**
+
+| Slice | Code lines | Δ vs baseline | Notes |
+| --- | --- | --- | --- |
+| baseline | 5,469 | — | |
+| 0.1 | 5,469 | 0 | docs/skills only |
+
+---
+
+## Phase 0 — Groundwork
+
+### Slice 0.1 — Docs, skills, env 🟦
+- [x] 0.1.1 Create `dev` from `master` (no development branch existed locally or on origin)
+- [x] 0.1.2 Install deduplicated skills into `.agents/skills/{core,frontend,backend,deployment}` (24 skills; conflicts resolved in ARCHITECTURE §13.3)
+- [x] 0.1.3 `AGENTS.md` + `CLAUDE.md` entry points
+- [x] 0.1.4 `ARCHITECTURE.md` (HLD, LLD, security, testing, CI/CD, UI/UX, animation, responsiveness, skills)
+- [x] 0.1.5 `SLICES.md` with `cloc` baseline
+- [x] 0.1.6 `.env.example` (committed) and `.env.dev` (git-ignored) using the Vercel variable names; `.gitignore` updated
+- **Done when:** user approves the docs.
+
+### Slice 0.2 — Tooling & characterisation tests ⬜
+- [ ] 0.2.1 Remove tracked `.DS_Store`; Turbo 1.x → 2.x (`pipeline` → `tasks`); root scripts `test`, `test:unit`, `test:frontend`, `test:backend`, `test:e2e`, `typecheck`
+- [ ] 0.2.2 `packages/config` (tsconfig bases, ESLint flat config, Vitest preset) replacing `tsconfig` + `eslint-config-custom`
+- [ ] 0.2.3 `packages/test-utils` (render helper, MSW server, fixtures, `mongodb-memory-server` helper)
+- [ ] 0.2.4 Wire `yarn dev` to load `.env.dev` (e.g. `dotenv-cli`), Zod env schema skeleton
+- [ ] 0.2.5 Playwright + axe setup, seed script for a deterministic local DB, auth helpers (stub Google session, seeded admin)
+- [ ] 0.2.6 Characterisation E2E tests on current code — landing + marquee, catalog, add/remove cart, cart modal + total, checkout opens Razorpay (mocked), learner home, admin sign-in, admin create/edit/delete course, unauthorized redirect
+- **Needs from user:** filled `.env.dev` (dev MongoDB URL, Razorpay test keys, Google OAuth dev credentials).
+- **Done when:** `yarn test:e2e` green on current code; all workspaces lint/typecheck.
+
+---
+
+## Phase 1 — UI/UX redesign + App Router (backend logic untouched except 1.5 verify)
+
+### Slice 1.1 — State: Recoil → TanStack Query + Zustand (React 18) ⬜
+- [ ] 1.1.1 Typed API client + query keys in `packages/contracts` (from `shared-types`)
+- [ ] 1.1.2 Courses/cart/purchases via TanStack Query (optimistic cart toggle; fixes D11 client side, D12)
+- [ ] 1.1.3 UI state (cart sheet, login modal) in Zustand
+- [ ] 1.1.4 Delete `packages/store`, `recoil`, `recoil-persist`, `localStorage` cart, dead JWT code (D16)
+- **Done when:** characterisation tests green; no `recoil` import remains.
+
+### Slice 1.2 — Platform & design system ⬜
+- [ ] 1.2.1 Upgrade to latest stable Next.js + React 19; rename `apps/client` → `apps/web`; record versions in ARCHITECTURE §3
+- [ ] 1.2.2 App Router shell: root layout, fonts (Geist), `next-themes` (dark default), providers, `not-found.tsx`, redirects map, `remotePatterns` allow-list (D15)
+- [ ] 1.2.3 `packages/ui` rebuilt on shadcn: tokens (§9.2), base components, layout primitives (Container, Section), motion primitives (FadeIn, Stagger, ViewTransition wrapper)
+- [ ] 1.2.4 Navbar (role-aware, mobile sheet) + footer; remove MUI, Emotion, `framer-motion`
+- **Done when:** shell renders all old pages through redirects; contrast-checked tokens recorded; no `@mui` import remains.
+
+### Slice 1.3 — Public pages ⬜
+- [ ] 1.3.1 Landing: hero, course marquee, value props, CTA (subtle entrance motion)
+- [ ] 1.3.2 `/courses` catalog with search/filter, skeleton/empty/error states
+- [ ] 1.3.3 `/courses/[courseId]` detail page (new)
+- [ ] 1.3.4 404 + `/unauthorized`
+- [ ] 1.3.5 Feature tests (RTL + MSW) for `feature-catalog`, `feature-course-detail`
+
+### Slice 1.4 — Auth UI (NextAuth underneath) ⬜
+- [ ] 1.4.1 `/sign-in`, `/sign-up` pages + intercepting-route modal
+- [ ] 1.4.2 Server-side route guards in layouts (learner/admin)
+- [ ] 1.4.3 Feature tests for `feature-auth`
+
+### Slice 1.5 — Cart, checkout, demo purchase, library ⬜
+- [ ] 1.5.1 Cart sheet (optimistic add/remove, totals in Geist Mono)
+- [ ] 1.5.2 Checkout with `NEXT_PUBLIC_RAZORPAY_KEY_ID` (D5), server-computed amount
+- [ ] 1.5.3 Minimal verify route: signature check → record purchase → clear cart (D4); demo-mode banner
+- [ ] 1.5.4 `/checkout/success/[orderId]` "Payment complete" page
+- [ ] 1.5.5 `/my-courses` learner library
+- [ ] 1.5.6 Tests: feature-cart, feature-checkout (Razorpay mocked), E2E purchase → appears in library
+
+### Slice 1.6 — Admin & cleanup ⬜
+- [ ] 1.6.1 `/admin` dashboard (own courses, publish state, actions)
+- [ ] 1.6.2 `/admin/courses/new`, `/admin/courses/[courseId]` (react-hook-form + Zod)
+- [ ] 1.6.3 Delete `src/pages/**` UI pages (API routes stay until Phase 3)
+- [ ] 1.6.4 Playwright screenshot baselines (375/768/1280, dark + light); axe clean on all pages
+- [ ] 1.6.5 `web-design-guidelines` audit of every page
+
+---
+
+## Phase 2 — Auth (Better Auth) ⬜
+- [ ] 2.1 `SECURITY_MODEL.md` via `security-model` skill
+- [ ] 2.2 Resolve open questions O1/O2 (admin sign-up policy, demo admin)
+- [ ] 2.3 Better Auth with MongoDB adapter: Google (learners), email + password (admins), `role` field, rate limits
+- [ ] 2.4 Replace NextAuth on web; env rename `NEXTAUTH_*` → `BETTER_AUTH_*`
+- [ ] 2.5 Fix D1, D2, D3, D9; remove `check-user`
+- [ ] 2.6 Auth/authorization tests (sign-in, sign-out, role guards, owner checks, session expiry)
+
+## Phase 3 — Backend (Hono on Cloudflare Workers) ⬜
+- [ ] 3.1 `apps/api` scaffold with `cf` CLI, Hono, env bindings, middleware chain, error contract
+- [ ] 3.2 `packages/db` → Mongoose 9; schemas per ARCHITECTURE §5.7; migration + seed scripts (dry-run first)
+- [ ] 3.3 Modules: catalog, cart, orders (create/verify/webhook), admin — with DB, contract, authN/authZ, validation tests each
+- [ ] 3.4 Move Better Auth into the Worker; web rewrites `/api/*` → `API_ORIGIN`
+- [ ] 3.5 Delete Next API routes; fix D6, D7, D8, D10, D13, D14
+- [ ] 3.6 `api-smoke-testing` pass; latency check (Durable Object only if needed, A15)
+
+## Phase 4 — Delivery ⬜
+- [ ] 4.1 GitHub Actions: lint, typecheck, test:frontend, test:backend, build, e2e, audit (Turbo affected + cache)
+- [ ] 4.2 Vercel: root dir `apps/web`, env vars updated, previews
+- [ ] 4.3 Cloudflare: `cf deploy` from CI with scoped token; preview + production
+- [ ] 4.4 Root README rewrite (D17), CI badge
+
+## Phase 5 — Simplify & audit ⬜
+- [ ] 5.1 `code-simplifier` over all packages
+- [ ] 5.2 `find-bugs` + `security-review` full pass; update `SECURITY_MODEL.md`
+- [ ] 5.3 `improve-codebase-architecture` review
+- [ ] 5.4 Verify `cloc` ≤ 2,734 and all suites green
+
+---
+
+## Change log
+
+| Date | Slice | Change |
+| --- | --- | --- |
+| 2026-12-21 | 0.1 | Created `dev`, skills, AGENTS/CLAUDE/ARCHITECTURE/SLICES, env files. Not committed — awaiting review. |
