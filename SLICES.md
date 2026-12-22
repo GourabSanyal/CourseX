@@ -1,7 +1,7 @@
 # CourseX — Slice Tracker
 
 > Companion to [`ARCHITECTURE.md`](./ARCHITECTURE.md). Every change is planned and tracked here.
-> **Current slice:** Phase 2 (Better Auth) — awaiting review on `dev`. Next: Phase 3 (Hono Worker).
+> **Current slice:** Phase 3.1 (API scaffold) — awaiting review on `dev`. Phase 2 still uncommitted. Next: 3.2 (Mongoose 9 + schemas).
 
 ## How a slice runs
 
@@ -119,8 +119,8 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 - [x] 2.8 Auth/authorization tests (learner signup E2E + admin sign-in characterisation; role policy unit test)
 - **Done when:** D1/D2/D3/D9 closed; no plaintext passwords in DB; no public path to become admin. — awaiting review.
 
-## Phase 3 — Backend (Hono on Cloudflare Workers) ⬜
-- [ ] 3.1 `apps/api` scaffold with `cf` CLI, Hono, env bindings, middleware chain, error contract
+## Phase 3 — Backend (Hono on Cloudflare Workers) 🟨
+- [x] 3.1 `apps/api` scaffold with `cf` CLI, Hono, env bindings, middleware chain, error contract + `GET /api/health`
 - [ ] 3.2 `packages/db` → Mongoose 9; schemas per ARCHITECTURE §5.7; migration + seed scripts (dry-run first)
 - [ ] 3.3 Fix **D13**: safe DB connect (don't mark connected before resolve; fail loud on missing URL; retry policy)
 - [ ] 3.4 Modules: catalog, cart, orders (create/verify/webhook), admin — with DB, contract, authN/authZ, validation tests each
@@ -184,3 +184,4 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 | 2026-12-21 | 1.x | Phase 1: App Router redesign on `apps/web`, TanStack+Zustand, payments verify, admin/catalog/auth UI. Awaiting review. |
 | 2026-12-22 | docs | Root + `apps/web` README: local setup, seed, Vitest/Playwright; ARCHITECTURE §12.1 local/testing commands. |
 | 2026-12-22 | 2.x | Phase 2: Better Auth + Mongo adapter, SECURITY_MODEL, A16 learner signup, salted hashes, remove NextAuth/`check-user`, `BETTER_AUTH_*`. Awaiting review. |
+| 2026-12-22 | 3.1 | `apps/api` Hono Worker scaffold: middleware chain, error contract, health route, `cloudflare.config.ts` (cf), contracts `api-error`. |
