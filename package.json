@@ -7,12 +7,14 @@
   "scripts": {
     "build": "dotenv -e .env.dev -- turbo run build",
     "dev": "dotenv -e .env.dev -- turbo run dev --filter=web",
+    "dev:api": "yarn workspace api dev",
+    "dev:web": "dotenv -e .env.dev -- turbo run dev --filter=web",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test && yarn test:e2e",
     "test:unit": "vitest run",
-    "test:frontend": "vitest run --project frontend",
-    "test:backend": "vitest run --project backend",
+    "test:frontend": "vitest run apps/web packages --passWithNoTests",
+    "test:backend": "vitest run apps/api packages/contracts --passWithNoTests",
     "test:e2e": "dotenv -e .env.dev -- playwright test",
     "db:seed": "dotenv -e .env.dev -- yarn workspace db seed",
     "format": "prettier --write \"**/*.{ts,tsx,md}\""
