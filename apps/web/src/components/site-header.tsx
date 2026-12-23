@@ -3,35 +3,59 @@
 import Link from "next/link";
 import { Menu, ShoppingCart, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useQueryClient } from "@tanstack/react-query";
 import { useUiStore } from "@coursex/contracts";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CartSheet } from "@/components/cart-sheet";
 import { authClient } from "@/lib/auth-client";
+import { clearSessionHint, sessionHintFromUser, writeSessionHint } from "@/lib/session-hint";
+import { clearPersistedQueryCache } from "@/lib/query-persist";
 
 export function SiteHeader() {
   const { data: session, isPending } = authClient.useSession();
   const { resolvedTheme, setTheme } = useTheme();
+  const queryClient = useQueryClient();
   const setCartOpen = useUiStore((s) => s.setCartOpen);
   const setSignInOpen = useUiStore((s) => s.setSignInOpen);
   const [mobileOpen, setMobileOpen] = useState(false);
   const role = session?.user?.role as string | undefined;
   const isLearner = role === "learner" || role === "user";
-  // While session is resolving, keep guest nav (Catalog only) — don't flash Sign in
-  const links =
-    isPending
-      ? [{ href: "/courses", label: "Catalog" }]
-      : role === "admin"
+
+  useEffect(() => {
+    if (isPending) return;
+    const user = session?.user as { id?: string } | undefined;
+    writeSessionHint(sessionHintFromUser(user));
+    document.documentElement.dataset.auth = user?.id ? "in" : "out";
+  }, [isPending, session]);
+
+  const links = session
+    ? role === "admin"
+      ? [
+          { href: "/admin", label: "Dashboard" },
+          { href: "/admin/courses/new", label: "New course" },
+        ]
+      : isLearner
         ? [
-            { href: "/admin", label: "Dashboard" },
-            { href: "/admin/courses/new", label: "New course" },
+            { href: "/courses", label: "Catalog" },
+            { href: "/my-courses", label: "My courses" },
           ]
-        : isLearner
-          ? [
-              { href: "/courses", label: "Catalog" },
-              { href: "/my-courses", label: "My courses" },
-            ]
-          : [{ href: "/courses", label: "Catalog" }];
+        : [{ href: "/courses", label: "Catalog" }]
+    : [{ href: "/courses", label: "Catalog" }];
+
+  async function signOut() {
+    clearSessionHint();
+    clearPersistedQueryCache();
+    queryClient.clear();
+    document.documentElement.dataset.auth = "out";
+    await authClient.signOut({
+      fetchOptions: {
+        onSuccess: () => {
+          window.location.href = "/";
+        },
+      },
+    });
+  }
 
   return (
     <>
@@ -78,28 +102,36 @@ export function SiteHeader() {
             )}
 
             {isPending ? (
-              <span
-                className="inline-flex h-8 w-[4.75rem] animate-pulse rounded-md bg-muted"
-                aria-hidden
-              />
+              <>
+                <span
+                  className="auth-pending inline-flex h-8 w-[4.75rem] animate-pulse rounded-md bg-muted"
+                  aria-hidden
+                />
+                <Button
+                  size="sm"
+                  className="auth-signin"
+                  onClick={() => setSignInOpen(true)}
+                  asChild
+                >
+                  <Link href="/sign-in">Sign in</Link>
+                </Button>
+              </>
             ) : session ? (
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() =>
-                  void authClient.signOut({
-                    fetchOptions: {
-                      onSuccess: () => {
-                        window.location.href = "/";
-                      },
-                    },
-                  })
-                }
+                className="auth-signout"
+                onClick={() => void signOut()}
               >
                 Sign out
               </Button>
             ) : (
-              <Button size="sm" onClick={() => setSignInOpen(true)} asChild>
+              <Button
+                size="sm"
+                className="auth-signin"
+                onClick={() => setSignInOpen(true)}
+                asChild
+              >
                 <Link href="/sign-in">Sign in</Link>
               </Button>
             )}

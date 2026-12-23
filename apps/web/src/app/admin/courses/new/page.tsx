@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useRequireSession } from "@/hooks/use-require-session";
-import { api } from "@coursex/contracts";
+import { api, queryKeys } from "@coursex/contracts";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +13,7 @@ import { toast } from "sonner";
 export default function NewCoursePage() {
   const { isPending, allowed } = useRequireSession({ role: "admin" });
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("499");
@@ -37,6 +39,8 @@ export default function NewCoursePage() {
         published,
       });
       toast.success(res.message);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.myCourses });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.courses.all });
       router.push("/admin");
     } catch {
       toast.error("Failed to create course");

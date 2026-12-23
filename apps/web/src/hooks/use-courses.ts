@@ -1,20 +1,27 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, queryKeys, type Course } from "@coursex/contracts";
 import { toast } from "sonner";
+import { authClient } from "@/lib/auth-client";
+import { readSessionHint } from "@/lib/session-hint";
 
-export function useMarqueeCourses() {
-  return useQuery({
-    queryKey: queryKeys.courses.marquee,
-    queryFn: () => api.getMarqueeCourses(),
-  });
+function useCacheScope() {
+  const { data: session } = authClient.useSession();
+  const [hintId, setHintId] = useState<string>();
+  useEffect(() => {
+    setHintId(readSessionHint()?.userId);
+  }, [session?.user?.id]);
+  return session?.user?.id ?? hintId ?? "guest";
 }
 
 export function useCourses(options?: { enabled?: boolean }) {
+  const scope = useCacheScope();
   return useQuery({
-    queryKey: queryKeys.courses.all,
+    queryKey: queryKeys.courses.list(scope),
     enabled: options?.enabled ?? true,
+    staleTime: 60_000,
     queryFn: async () => {
       const res = await api.getAllCourses();
       return {
@@ -28,17 +35,21 @@ export function useCourses(options?: { enabled?: boolean }) {
 }
 
 export function usePurchases(options?: { enabled?: boolean }) {
+  const scope = useCacheScope();
   return useQuery({
-    queryKey: queryKeys.purchases.all,
-    enabled: options?.enabled ?? true,
+    queryKey: queryKeys.purchases.forUser(scope),
+    enabled: (options?.enabled ?? true) && scope !== "guest",
+    staleTime: 60_000,
     queryFn: () => api.getPurchasedCourses(),
   });
 }
 
 export function useAdminCourses(options?: { enabled?: boolean }) {
+  const scope = useCacheScope();
   return useQuery({
-    queryKey: queryKeys.admin.myCourses,
-    enabled: options?.enabled ?? true,
+    queryKey: queryKeys.admin.myCoursesFor(scope),
+    enabled: (options?.enabled ?? true) && scope !== "guest",
+    staleTime: 60_000,
     queryFn: () => api.getAdminCourses(),
   });
 }

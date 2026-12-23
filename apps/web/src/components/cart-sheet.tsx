@@ -2,7 +2,8 @@
 
 import Script from "next/script";
 import { useRouter } from "next/navigation";
-import { useUiStore, api } from "@coursex/contracts";
+import { useUiStore, api, queryKeys } from "@coursex/contracts";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCourses, useToggleCart } from "@/hooks/use-courses";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ export function CartSheet() {
   // Only fetch cart when the sheet is open — avoids slowing every page after OAuth
   const { data, isLoading } = useCourses({ enabled: open });
   const toggle = useToggleCart();
+  const queryClient = useQueryClient();
   const router = useRouter();
   const [paying, setPaying] = useState(false);
   const [scriptReady, setScriptReady] = useState(false);
@@ -74,6 +76,8 @@ export function CartSheet() {
             return;
           }
           toast.success("Payment complete");
+          void queryClient.invalidateQueries({ queryKey: queryKeys.courses.all });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.purchases.all });
           setCartOpen(false);
           router.push(`/checkout/success/${order.orderID}`);
         },

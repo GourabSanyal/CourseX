@@ -3,7 +3,8 @@
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useRequireSession } from "@/hooks/use-require-session";
-import { api, type Course } from "@coursex/contracts";
+import { api, queryKeys, type Course } from "@coursex/contracts";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +18,7 @@ export default function EditCoursePage({
   const { courseId } = use(params);
   const { isPending, allowed } = useRequireSession({ role: "admin" });
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [course, setCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -36,6 +38,8 @@ export default function EditCoursePage({
     try {
       await api.updateCourse(course);
       toast.success("Course updated");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.myCourses });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.courses.all });
       router.push("/admin");
     } catch {
       toast.error("Update failed");

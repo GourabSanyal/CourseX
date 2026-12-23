@@ -117,6 +117,18 @@
   animation-play-state: paused;
 }
 
+/* Returning signed-in visitors: hide guest Sign in before React hydrates. */
+html[data-auth="in"] .auth-signin {
+  display: none !important;
+}
+html[data-auth="in"] .auth-pending {
+  display: inline-flex !important;
+}
+html[data-auth="out"] .auth-pending,
+html:not([data-auth]) .auth-pending {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee {
     animation: none;

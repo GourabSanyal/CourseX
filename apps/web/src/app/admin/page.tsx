@@ -34,6 +34,7 @@ export default function AdminDashboardPage() {
     const res = await api.deleteCourse(id);
     toast.success(res.message);
     void qc.invalidateQueries({ queryKey: queryKeys.admin.myCourses });
+    void qc.invalidateQueries({ queryKey: queryKeys.courses.all });
     void refetch();
   }
 
