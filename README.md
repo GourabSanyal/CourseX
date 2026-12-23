@@ -33,12 +33,14 @@ Idempotent demo admin, learner, and courses:
 yarn db:seed
 ```
 
-Demo admin (credentials sign-in at `/sign-in`):
+Everyone signs in at `/sign-in` with Google or email/password. Role comes from the account. After seed, `/sign-in` also has **Try as learner** and **Try as instructor**.
 
-- Email: `admin@coursex.dev`
-- Password: `AdminDemo123!`
+| Demo | Email | Password | Lands on |
+| --- | --- | --- | --- |
+| Learner | `learner@coursex.dev` | `LearnerDemo123!` | `/my-courses` |
+| Instructor | `admin@coursex.dev` | `AdminDemo123!` | `/admin` |
 
-Learners use Google OAuth (or E2E session helpers). Do not use the production DB for seed.
+Do not use the production DB for seed.
 
 ## Start the app
 

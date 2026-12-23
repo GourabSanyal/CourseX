@@ -129,7 +129,7 @@ packages/eslint-config-custom
 | A13 | One canonical skills folder: `.agents/skills/{core,frontend,backend,deployment}`. | Accepted |
 | A14 | Use Cloudflare `cf` CLI (not Wrangler) for the new API project. | Accepted |
 | A15 | Mongo connection per request in Workers first; move to a Durable Object only if p95 latency is unacceptable. | Accepted |
-| A16 | **Unified signup as normal users.** Everyone registers as `learner` via the same flow (email/password and/or Google). No public admin self-signup. Portfolio demo: seed one admin (documented credentials in README / seed output). Optional "Try as demo admin" can link to those credentials later; not required. | Accepted |
+| A16 | **Unified signup as normal users.** Everyone registers as `learner` via the same flow (email/password and/or Google). No public admin self-signup. One `/sign-in` for every role: Google and email are methods; role is read from the session. Portfolio demo: seed learner + admin; `/sign-in` offers **Try as learner** / **Try as instructor**. | Accepted |
 
 **Open questions:** none remaining from the grill (O1/O2 resolved by A16).
 
@@ -513,7 +513,7 @@ yarn build
 - Prefer root `yarn dev` / `yarn db:seed` / `yarn test:e2e` so `dotenv-cli` loads `.env.dev`.
 - Use `localhost`, not `127.0.0.1`, for `BETTER_AUTH_URL` and browser URLs (cookie host).
 - E2E ignores Atlas: it boots mongodb-memory-server; still needs `BETTER_AUTH_SECRET` in `.env.dev`.
-- Demo admin after seed: `admin@coursex.dev` / `AdminDemo123!` (see `@coursex/test-utils` fixtures).
+- Demo accounts after seed: learner `learner@coursex.dev` / `LearnerDemo123!`; admin `admin@coursex.dev` / `AdminDemo123!` (see `@coursex/test-utils` fixtures). Sign in at `/sign-in` (Google or email); demo buttons use the same email login.
 
 ### 12.2 Common commands (Yarn 4)
 

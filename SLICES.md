@@ -1,7 +1,7 @@
 # CourseX — Slice Tracker
 
 > Companion to [`ARCHITECTURE.md`](./ARCHITECTURE.md). Every change is planned and tracked here.
-> **Current slice:** Phase 3.1 (API scaffold) — awaiting review on `dev`. Phase 2 still uncommitted. Next: 3.2 (Mongoose 9 + schemas).
+> **Current slice:** 2.9 Auth UI (one sign-in for every role/method) — 🟦 awaiting review. Phase 2 / 3.1 still uncommitted. Next after approval: 3.2 (Mongoose 9 + schemas).
 
 ## How a slice runs
 
@@ -119,6 +119,15 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 - [x] 2.8 Auth/authorization tests (learner signup E2E + admin sign-in characterisation; role policy unit test)
 - **Done when:** D1/D2/D3/D9 closed; no plaintext passwords in DB; no public path to become admin. — awaiting review.
 
+### Slice 2.9 — Auth UI: one door 🟦
+Priority: done before 3.2. Role is never chosen at login; Google and email/password are methods, not “learner vs admin.”
+- [x] 2.9.1 `/sign-in`: one Sign in card (Google + email/password). Signup is a separate learner-only mode. Drop mixed admin/learner copy.
+- [x] 2.9.2 After email sign-in, route by `session.user.role` (`/admin` or `/my-courses`). Google stays learner → `/my-courses`.
+- [x] 2.9.3 Demo strip: **Try as learner** / **Try as instructor** using seeded credentials (same email sign-in, not a second auth path).
+- [x] 2.9.4 README + ARCHITECTURE A16: both demo accounts documented; Google is optional for any learner.
+- [x] 2.9.5 E2E: existing admin UI login + learner signup still pass; demo buttons land on the matching home.
+- **Done when:** a visitor can sign in without picking a role; demo learner and demo admin each reach the right app from `/sign-in`. — awaiting review.
+
 ## Phase 3 — Backend (Hono on Cloudflare Workers) 🟨
 - [x] 3.1 `apps/api` scaffold with `cf` CLI, Hono, env bindings, middleware chain, error contract + `GET /api/health`
 - [ ] 3.2 `packages/db` → Mongoose 9; schemas per ARCHITECTURE §5.7; migration + seed scripts (dry-run first)
@@ -185,3 +194,5 @@ perl cloc.pl --list-file=/tmp/cloc-list.txt --quiet   # cloc 2.06 (https://githu
 | 2026-12-22 | docs | Root + `apps/web` README: local setup, seed, Vitest/Playwright; ARCHITECTURE §12.1 local/testing commands. |
 | 2026-12-22 | 2.x | Phase 2: Better Auth + Mongo adapter, SECURITY_MODEL, A16 learner signup, salted hashes, remove NextAuth/`check-user`, `BETTER_AUTH_*`. Awaiting review. |
 | 2026-12-22 | 3.1 | `apps/api` Hono Worker scaffold: middleware chain, error contract, health route, `cloudflare.config.ts` (cf), contracts `api-error`. |
+| 2026-12-22 | perf | Cache featured courses (SSR + 60s) and persist per-user cart/purchases/admin lists; guest Sign in no longer waits on session fetch. Dropped boot prefetch and marquee refetch. |
+| 2026-12-22 | 2.9 | One `/sign-in` for Google/email; role from session; Try as learner / instructor. E2E 13/13. Awaiting review. `sign-in/page.tsx` 142 → 212 lines (`cloc.pl` not in repo). |
