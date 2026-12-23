@@ -2,32 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMarqueeCourses } from "@/hooks/use-courses";
 import { FadeIn } from "@/components/motion/fade-in";
+import type { Course } from "@coursex/contracts";
 
-export function CourseMarquee() {
-  const { data: courses = [], isLoading, isError } = useMarqueeCourses();
+export function CourseMarquee({ courses }: { courses: Course[] }) {
   // Treat missing `published` as visible (legacy Atlas docs); hide only explicit drafts
   const featured = courses.filter((c) => c.published !== false);
   const loop = [...featured, ...featured];
-
-  if (isLoading) {
-    return (
-      <div className="flex gap-4 overflow-hidden py-6">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-40 w-72 shrink-0 animate-pulse rounded-xl bg-muted" />
-        ))}
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <p className="py-8 text-center text-sm text-muted-foreground">
-        Could not load courses.
-      </p>
-    );
-  }
 
   if (featured.length === 0) {
     return (

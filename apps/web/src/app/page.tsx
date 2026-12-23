@@ -1,7 +1,24 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CourseMarquee } from "@/components/course-marquee";
 import { FadeIn } from "@/components/motion/fade-in";
+import { getFeaturedCourses } from "@/lib/featured-courses";
+
+function MarqueeFallback() {
+  return (
+    <div className="flex gap-4 overflow-hidden py-6">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="h-40 w-72 shrink-0 animate-pulse rounded-xl bg-muted" />
+      ))}
+    </div>
+  );
+}
+
+async function FeaturedCourses() {
+  const featured = await getFeaturedCourses();
+  return <CourseMarquee courses={featured} />;
+}
 
 export default function HomePage() {
   return (
@@ -33,7 +50,9 @@ export default function HomePage() {
           <h2 className="mb-2 text-sm font-medium text-muted-foreground">
             Featured courses
           </h2>
-          <CourseMarquee />
+          <Suspense fallback={<MarqueeFallback />}>
+            <FeaturedCourses />
+          </Suspense>
         </div>
       </section>
 

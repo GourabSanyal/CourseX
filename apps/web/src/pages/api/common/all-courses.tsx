@@ -34,6 +34,10 @@ export default async function handler(
       const courses = await Course.find(
         isMarqueeRequest ? {} : { published: true },
       );
+      res.setHeader(
+        "Cache-Control",
+        "public, s-maxage=60, stale-while-revalidate=300",
+      );
       return res.json({
         message: isMarqueeRequest
           ? "All published courses for marquee"
@@ -41,6 +45,8 @@ export default async function handler(
         data: courses,
       });
     }
+
+    res.setHeader("Cache-Control", "private, no-store");
 
     const courses = await Course.find({});
     const email = session.user.email;
