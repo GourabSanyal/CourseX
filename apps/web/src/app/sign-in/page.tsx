@@ -13,6 +13,16 @@ import {
 } from "@/components/ui/card";
 import { FadeIn } from "@/components/motion/fade-in";
 
+// ponytail: public demo passwords, same values as seed/README. Keep in sync if seed changes.
+const DEMO_LEARNER = {
+  email: "learner@coursex.dev",
+  password: "LearnerDemo123!",
+};
+const DEMO_ADMIN = {
+  email: "admin@coursex.dev",
+  password: "AdminDemo123!",
+};
+
 export default function SignInPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,6 +30,20 @@ export default function SignInPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<"signin" | "signup">("signin");
+
+  async function signInEmail(nextEmail: string, nextPassword: string) {
+    const { error: signInError } = await authClient.signIn.email({
+      email: nextEmail,
+      password: nextPassword,
+    });
+    if (signInError) {
+      setError("Invalid credentials");
+      return;
+    }
+    const { data: sessionData } = await authClient.getSession();
+    const role = sessionData?.user?.role as string | undefined;
+    window.location.assign(role === "admin" ? "/admin" : "/my-courses");
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -37,22 +61,25 @@ export default function SignInPage() {
           setError(signUpError.message ?? "Could not create account");
           return;
         }
-        // Hard navigate so the session cookie is picked up without a slow RSC refresh
         window.location.assign("/my-courses");
         return;
       }
+      await signInEmail(email, password);
+    } catch {
+      setError("Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  }
 
-      const { error: signInError } = await authClient.signIn.email({
-        email,
-        password,
-      });
-      if (signInError) {
-        setError("Invalid credentials");
-        return;
-      }
-      const { data: sessionData } = await authClient.getSession();
-      const role = sessionData?.user?.role as string | undefined;
-      window.location.assign(role === "admin" ? "/admin" : "/my-courses");
+  async function tryDemo(account: { email: string; password: string }) {
+    setMode("signin");
+    setEmail(account.email);
+    setPassword(account.password);
+    setLoading(true);
+    setError(null);
+    try {
+      await signInEmail(account.email, account.password);
     } catch {
       setError("Something went wrong");
     } finally {
@@ -65,10 +92,13 @@ export default function SignInPage() {
       <FadeIn>
         <Card>
           <CardHeader>
-            <CardTitle>{mode === "signin" ? "Sign in" : "Create account"}</CardTitle>
+            <CardTitle>
+              {mode === "signin" ? "Sign in" : "Create a learner account"}
+            </CardTitle>
             <CardDescription>
-              Everyone signs up as a learner. Demo admin is seeded for portfolio
-              use — no public admin registration.
+              {mode === "signin"
+                ? "Google or email. Your account decides learner or instructor access."
+                : "New accounts are learners. Instructors use a seeded demo login."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -76,6 +106,7 @@ export default function SignInPage() {
               variant="gradient"
               className="w-full"
               type="button"
+              disabled={loading}
               onClick={() =>
                 void authClient.signIn.social({
                   provider: "google",
@@ -93,6 +124,8 @@ export default function SignInPage() {
             <form className="space-y-3" onSubmit={(e) => void onSubmit(e)}>
               {mode === "signup" && (
                 <Input
+                  name="name"
+                  autoComplete="name"
                   placeholder="Name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -100,7 +133,10 @@ export default function SignInPage() {
                 />
               )}
               <Input
+                name="email"
                 type="email"
+                autoComplete="email"
+                spellCheck={false}
                 placeholder="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -108,7 +144,11 @@ export default function SignInPage() {
                 aria-label="Email"
               />
               <Input
+                name="password"
                 type="password"
+                autoComplete={
+                  mode === "signup" ? "new-password" : "current-password"
+                }
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -116,9 +156,13 @@ export default function SignInPage() {
                 aria-label="Password"
                 minLength={10}
               />
-              {error && <p className="text-sm text-destructive">{error}</p>}
+              {error && (
+                <p className="text-sm text-destructive" aria-live="polite">
+                  {error}
+                </p>
+              )}
               <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "…" : mode === "signin" ? "Sign In" : "Sign Up"}
+                {loading ? "…" : mode === "signin" ? "Sign in" : "Sign up"}
               </Button>
             </form>
 
@@ -136,6 +180,32 @@ export default function SignInPage() {
             </button>
           </CardContent>
         </Card>
+
+        {mode === "signin" && (
+          <div className="mt-6 space-y-2">
+            <p className="text-center text-xs text-muted-foreground">
+              Portfolio demo
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={loading}
+                onClick={() => void tryDemo(DEMO_LEARNER)}
+              >
+                Try as learner
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={loading}
+                onClick={() => void tryDemo(DEMO_ADMIN)}
+              >
+                Try as instructor
+              </Button>
+            </div>
+          </div>
+        )}
       </FadeIn>
     </div>
   );

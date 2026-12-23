@@ -23,4 +23,11 @@ test.describe("Learner signup (A16)", () => {
     expect(json.user?.email).toBe(email);
     expect(json.user?.role).toBe("learner");
   });
+
+  test("demo learner button lands on my-courses", async ({ page }) => {
+    await page.goto("/sign-in");
+    await page.getByRole("button", { name: /try as learner/i }).click();
+    await expect(page).toHaveURL(/\/my-courses/, { timeout: 30_000 });
+    await expect(page).not.toHaveURL(/\/admin/);
+  });
 });
